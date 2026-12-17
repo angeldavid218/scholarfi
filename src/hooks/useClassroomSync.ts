@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { api, ApiError, getApiErrorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
+import { getActiveLocale } from '../i18n/activeLocale'
+import { t } from '../i18n'
+import type { Locale } from '../i18n/locale'
 
 export interface ClassroomSyncResult {
   rewarded: number
@@ -45,14 +48,20 @@ const SYNC_POLL_TIMEOUT_MS = 180_000
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
-const summarizeSyncResult = (result: ClassroomSyncResult): string => {
-  const skippedTotal =
-    result.skippedLowGrade +
-    result.skippedNoGrade +
-    result.skippedAlreadyRewarded +
-    result.skippedBudgetExhausted
-  return `${result.rewarded} recompensa(s) emitida(s), ${skippedTotal} omitida(s). Presupuesto restante: ${result.budgetRemaining}.`
-}
+const summarizeSyncResult = (result: ClassroomSyncResult, locale: Locale): string =>
+  t(
+    'teacher.classroomSync.syncSummary',
+    {
+      rewarded: result.rewarded,
+      skipped:
+        result.skippedLowGrade +
+        result.skippedNoGrade +
+        result.skippedAlreadyRewarded +
+        result.skippedBudgetExhausted,
+      budgetRemaining: result.budgetRemaining,
+    },
+    locale
+  )
 
 interface UseClassroomSyncOptions {
   onSynced: (options?: { silent?: boolean }) => Promise<void>
@@ -69,31 +78,34 @@ export const useClassroomSync = ({ onSynced }: UseClassroomSyncOptions) => {
   const busy = syncingTaskId != null || syncingAll || syncingStudents
 
   const pollClassroomSyncRun = async (runId: number): Promise<ClassroomSyncRun> => {
-    if (!token) throw new Error('No autenticado')
+    const locale = getActiveLocale()
+    if (!token) throw new Error(t('teacher.classroomSync.errNotAuthenticated', undefined, locale))
     const started = Date.now()
     while (Date.now() - started < SYNC_POLL_TIMEOUT_MS) {
       const run = await api.get<ClassroomSyncRun>(`/classroom-sync-runs/${runId}`, { token })
       if (run.status === 'completed' || run.status === 'failed') return run
       await sleep(SYNC_POLL_MS)
     }
-    throw new Error('La sincronizacion tardo demasiado. Intenta de nuevo en unos minutos.')
+    throw new Error(t('teacher.classroomSync.errPollTimeout', undefined, locale))
   }
 
   const postClassroomSync = async (id: number): Promise<ClassroomSyncResult> => {
-    if (!token) throw new Error('No autenticado')
+    const locale = getActiveLocale()
+    if (!token) throw new Error(t('teacher.classroomSync.errNotAuthenticated', undefined, locale))
     const enqueued = await api.post<ClassroomSyncEnqueue>(`/tasks/${id}/sync-classroom`, {
       json: {},
       token,
     })
     const run = await pollClassroomSyncRun(enqueued.runId)
     if (run.status === 'failed') {
-      throw new Error(run.errorMessage || 'No se pudo sincronizar con Classroom')
+      throw new Error(run.errorMessage || t('teacher.classroomSync.errSyncClassroom', undefined, locale))
     }
-    if (!run.result) throw new Error('Sincronizacion completada sin resultado')
+    if (!run.result) throw new Error(t('teacher.classroomSync.errSyncNoResult', undefined, locale))
     return run.result
   }
 
   const syncClassroomTask = async (id: number) => {
+    const locale = getActiveLocale()
     if (!token || busy) return
     setSyncingTaskId(id)
     setActionMsg(null)
@@ -101,7 +113,13 @@ export const useClassroomSync = ({ onSynced }: UseClassroomSyncOptions) => {
     try {
       const result = await postClassroomSync(id)
       setActionMsgTone(result.rewarded > 0 ? 'success' : 'info')
-      setActionMsg(`Sincronizacion completada: ${summarizeSyncResult(result)}`)
+      setActionMsg(
+        t(
+          'teacher.classroomSync.syncCompleted',
+          { summary: summarizeSyncResult(result, locale) },
+          locale
+        )
+      )
       await onSynced({ silent: true })
     } catch (err) {
       setActionMsgTone('error')
@@ -110,7 +128,7 @@ export const useClassroomSync = ({ onSynced }: UseClassroomSyncOptions) => {
           ? getApiErrorMessage(err.body)
           : err instanceof Error
             ? err.message
-            : 'No se pudo sincronizar con Classroom'
+            : t('teacher.classroomSync.errSyncClassroom', undefined, locale)
       )
     } finally {
       setSyncingTaskId(null)
@@ -118,6 +136,7 @@ export const useClassroomSync = ({ onSynced }: UseClassroomSyncOptions) => {
   }
 
   const syncAllClassroomTasks = async () => {
+    const locale = getActiveLocale()
     if (!token || busy) return
     setSyncingAll(true)
     setActionMsg(null)
@@ -129,12 +148,12 @@ export const useClassroomSync = ({ onSynced }: UseClassroomSyncOptions) => {
       )
       if (enqueued.tasks === 0) {
         setActionMsgTone('info')
-        setActionMsg('No hay tareas activas de Google Classroom para sincronizar.')
+        setActionMsg(t('teacher.classroomSync.noActiveTasks', undefined, locale))
         return
       }
       if (enqueued.runs.length === 0) {
         setActionMsgTone('error')
-        setActionMsg('No se pudo sincronizar ninguna tarea con Classroom.')
+        setActionMsg(t('teacher.classroomSync.syncAllFailed', undefined, locale))
         return
       }
 
@@ -175,17 +194,30 @@ export const useClassroomSync = ({ onSynced }: UseClassroomSyncOptions) => {
       const total = enqueued.tasks
       const ok = total - failed - pending
       const budgetPart =
-        lastBudgetRemaining != null ? ` Presupuesto restante: ${lastBudgetRemaining}.` : ''
+        lastBudgetRemaining != null
+          ? t('teacher.classroomSync.budgetRemaining', { amount: lastBudgetRemaining }, locale)
+          : ''
       const pendingPart =
-        pending > 0 ? ` ${pending} sigue(n) en segundo plano; recarga mas tarde.` : ''
+        pending > 0 ? t('teacher.classroomSync.pendingBackground', { pending }, locale) : ''
 
       if (failed === total) {
         setActionMsgTone('error')
-        setActionMsg('No se pudo sincronizar ninguna tarea con Classroom.')
+        setActionMsg(t('teacher.classroomSync.syncAllFailed', undefined, locale))
       } else {
         setActionMsgTone(rewardedTotal > 0 ? 'success' : failed > 0 ? 'error' : 'info')
         setActionMsg(
-          `Sincronizacion masiva: ${ok}/${total} tarea(s) OK. ${rewardedTotal} recompensa(s), ${skippedTotal} omitida(s).${budgetPart}${pendingPart}`
+          t(
+            'teacher.classroomSync.syncBulk',
+            {
+              ok,
+              total,
+              rewarded: rewardedTotal,
+              skipped: skippedTotal,
+              budgetPart,
+              pendingPart,
+            },
+            locale
+          )
         )
       }
       await onSynced({ silent: true })
@@ -196,7 +228,7 @@ export const useClassroomSync = ({ onSynced }: UseClassroomSyncOptions) => {
           ? getApiErrorMessage(err.body)
           : err instanceof Error
             ? err.message
-            : 'No se pudo sincronizar con Classroom'
+            : t('teacher.classroomSync.errSyncClassroom', undefined, locale)
       )
     } finally {
       setSyncingAll(false)
@@ -204,6 +236,7 @@ export const useClassroomSync = ({ onSynced }: UseClassroomSyncOptions) => {
   }
 
   const syncClassroomStudents = async () => {
+    const locale = getActiveLocale()
     if (!token || busy) return
     setSyncingStudents(true)
     setActionMsg(null)
@@ -213,22 +246,34 @@ export const useClassroomSync = ({ onSynced }: UseClassroomSyncOptions) => {
         '/integrations/google-classroom/sync-students',
         { json: {}, token }
       )
-      const createdPart = summary.created > 0 ? `${summary.created} creado(s)` : null
-      const activatedPart = summary.activated > 0 ? `${summary.activated} activado(s)` : null
-      const linkedPart = `${summary.linked} vinculado(s)`
+      const createdPart =
+        summary.created > 0
+          ? t('teacher.classroomSync.studentsCreated', { count: summary.created }, locale)
+          : null
+      const activatedPart =
+        summary.activated > 0
+          ? t('teacher.classroomSync.studentsActivated', { count: summary.activated }, locale)
+          : null
+      const linkedPart = t('teacher.classroomSync.studentsLinked', { count: summary.linked }, locale)
       const parts = [createdPart, activatedPart, linkedPart].filter(Boolean).join(', ')
+      const skippedPart =
+        summary.skipped > 0
+          ? t('teacher.classroomSync.studentsSkipped', { skipped: summary.skipped }, locale)
+          : ''
       setActionMsgTone(summary.created + summary.activated > 0 ? 'success' : 'info')
       setActionMsg(
-        `Estudiantes sincronizados (${summary.courses} curso(s)): ${parts}.${
-          summary.skipped > 0 ? ` ${summary.skipped} omitido(s).` : ''
-        }`
+        t(
+          'teacher.classroomSync.studentsSynced',
+          { courses: summary.courses, parts, skippedPart },
+          locale
+        )
       )
     } catch (err) {
       setActionMsgTone('error')
       setActionMsg(
         err instanceof ApiError
           ? getApiErrorMessage(err.body)
-          : 'No se pudo sincronizar estudiantes de Classroom'
+          : t('teacher.classroomSync.errSyncStudents', undefined, locale)
       )
     } finally {
       setSyncingStudents(false)

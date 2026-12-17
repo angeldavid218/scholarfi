@@ -7,6 +7,7 @@ import { EmptyState, ExecutiveHero, SectionCard } from '../../components/ui/exec
 import { PageSpinner } from '../../components/ui/PageSpinner'
 import { TablePagination } from '../../components/ui/TablePagination'
 import { formatCreditsWithUnit, formatId } from '../../i18n/format'
+import { useT } from '../../i18n/LocaleContext'
 import { formatRelativeDate } from '../../utils/dates'
 import { solscanTxUrl } from '../../utils/solanaExplorer'
 import type { PaginatedMeta, PaginatedPayload } from '../../types'
@@ -33,6 +34,7 @@ type RewardsHistorySummary = {
  */
 export function AdminBitacoraAprobacionPage() {
   const { token } = useAuth()
+  const t = useT()
   const solanaUiEnabled = import.meta.env.VITE_TOKEN_MODE === 'solana'
   const [history, setHistory] = useState<RewardRow[]>([])
   const [historyMeta, setHistoryMeta] = useState<PaginatedMeta | null>(null)
@@ -58,11 +60,11 @@ export function AdminBitacoraAprobacionPage() {
       setHistoryMeta(h?.meta ?? null)
       setSummary(s)
     } catch (e) {
-      setError(e instanceof ApiError ? getApiErrorMessage(e.body) : 'Error al cargar')
+      setError(e instanceof ApiError ? getApiErrorMessage(e.body) : t('common.loadError'))
     } finally {
       setLoading(false)
     }
-  }, [historyPage, historyPerPage, token])
+  }, [historyPage, historyPerPage, token, t])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -74,48 +76,47 @@ export function AdminBitacoraAprobacionPage() {
   return (
     <div className="space-y-6">
       <ExecutiveHero
-        eyebrow="Administración escolar"
-        title="Bitácora de aprobación"
-        subtitle="Registro institucional de Credit acreditado cuando un envío alcanza la aprobación final."
+        eyebrow={t('admin.schoolAdminEyebrow')}
+        title={t('admin.bitacora.title')}
+        subtitle={t('admin.bitacora.subtitle')}
       />
 
       {error ? <AlertBanner tone="error">{error}</AlertBanner> : null}
 
       <SectionCard
-        title="Historial de créditos"
-        subtitle="Movimientos publicados por envío y estudiante, con fecha de publicación."
+        title={t('admin.bitacora.historyTitle')}
+        subtitle={t('admin.bitacora.historySubtitle')}
         actions={
           <button type="button" className="btn btn-outline btn-sm gap-1" onClick={() => load()}>
             <HiArrowPath className="h-4 w-4" aria-hidden />
-            Actualizar
+            {t('admin.actions.refresh')}
           </button>
         }
         titleIcon={<HiBanknotes aria-hidden />}
       >
         <div className="mb-4 flex w-full flex-wrap items-baseline gap-2 border-b border-base-300 pb-3">
-          <p className="text-sm text-base-content/70">Total de Crédito distribuido en la institución</p>
+          <p className="text-sm text-base-content/70">{t('admin.bitacora.totalDistributed')}</p>
           <p className="ml-auto shrink-0 text-right text-lg font-semibold tabular-nums text-secondary">
             {formatCreditsWithUnit(summary?.creditsTotal ?? 0)}
           </p>
         </div>
 
         {history.length === 0 ? (
-          <EmptyState
-            title="Sin movimientos."
-            detail="Las aprobaciones que liberan Credit aparecerán en esta bitácora."
-          />
+          <EmptyState title={t('admin.bitacora.emptyTitle')} detail={t('admin.bitacora.emptyDetail')} />
         ) : (
           <div className="space-y-3">
             <div className="overflow-x-auto">
               <table className="table table-zebra table-sm">
                 <thead>
                   <tr>
-                    <th>ID</th>
-                    <th>Envio</th>
-                    <th>Estudiante</th>
-                    <th>Créditos</th>
-                    <th>Publicado</th>
-                    {solanaUiEnabled ? <th className="whitespace-nowrap">Comprobante</th> : null}
+                    <th>{t('admin.table.id')}</th>
+                    <th>{t('admin.table.submission')}</th>
+                    <th>{t('admin.table.student')}</th>
+                    <th>{t('admin.table.credits')}</th>
+                    <th>{t('admin.table.published')}</th>
+                    {solanaUiEnabled ? (
+                      <th className="whitespace-nowrap">{t('admin.table.proof')}</th>
+                    ) : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -147,13 +148,13 @@ export function AdminBitacoraAprobacionPage() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex max-w-[14rem] items-center gap-2 text-primary underline-offset-2 hover:underline"
-                                title="Abrir comprobante en Solscan (nueva pestaña)"
+                                title={t('admin.bitacora.txLinkTitle')}
                               >
                                 <span className="truncate font-medium text-base-content/85">
-                                  Detalles de transacción
+                                  {t('admin.bitacora.txLinkLabel')}
                                 </span>
                                 <HiArrowTopRightOnSquare className="h-4 w-4 shrink-0" aria-hidden />
-                                <span className="sr-only">(abre Solscan en una pestaña nueva)</span>
+                                <span className="sr-only">{t('admin.bitacora.txLinkSr')}</span>
                               </a>
                             ) : (
                               <span className="text-base-content/50">—</span>

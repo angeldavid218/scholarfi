@@ -3,8 +3,9 @@ import { HiCheckBadge, HiLockClosed, HiSparkles } from 'react-icons/hi2'
 import { Link } from 'react-router-dom'
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
-import { EmptyState } from '../ui/executive'
 import { formatId } from '../../i18n/format'
+import { useT } from '../../i18n/LocaleContext'
+import { EmptyState } from '../ui/executive'
 
 export type StudentAchievement = {
   key: string
@@ -30,6 +31,7 @@ type AchievementsResponse = {
  */
 export function StudentAchievementsPanel() {
   const { token } = useAuth()
+  const t = useT()
   const [data, setData] = useState<AchievementsResponse | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -56,7 +58,10 @@ export function StudentAchievementsPanel() {
       <section className="space-y-3" aria-labelledby="student-achievements-heading">
         <AchievementsHeader />
         <div className="flex min-h-28 items-center justify-center rounded-2xl border border-base-300 bg-base-100">
-          <span className="loading loading-sm loading-spinner text-primary" aria-label="Cargando logros" />
+          <span
+            className="loading loading-sm loading-spinner text-primary"
+            aria-label={t('student.achievements.loadingAria')}
+          />
         </div>
       </section>
     )
@@ -70,8 +75,8 @@ export function StudentAchievementsPanel() {
 
       {achievements.length === 0 ? (
         <EmptyState
-          title="Sin logros todavia."
-          detail="Cuando completes actividades recompensadas, veras aqui tus logros."
+          title={t('student.achievements.emptyTitle')}
+          detail={t('student.achievements.emptyDetail')}
         />
       ) : (
         <div className="grid gap-3">
@@ -82,9 +87,9 @@ export function StudentAchievementsPanel() {
       )}
 
       <p className="text-xs text-base-content/55">
-        Compite con tu colegio en el{' '}
+        {t('student.achievements.rankingCta')}{' '}
         <Link to="/student/ranking" className="font-medium text-primary underline-offset-2 hover:underline">
-          ranking de estudiantes destacados
+          {t('student.achievements.rankingLink')}
         </Link>
         .
       </p>
@@ -93,6 +98,7 @@ export function StudentAchievementsPanel() {
 }
 
 function AchievementsHeader({ rewardedCount }: { rewardedCount?: number }) {
+  const t = useT()
   return (
     <div className="flex items-start gap-3">
       <div className="mt-0.5 rounded-xl border border-primary/20 bg-primary/10 p-2" aria-hidden>
@@ -103,14 +109,15 @@ function AchievementsHeader({ rewardedCount }: { rewardedCount?: number }) {
           id="student-achievements-heading"
           className="text-sm font-semibold uppercase tracking-wider text-base-content/60"
         >
-          Tus logros
+          {t('student.achievements.title')}
         </h2>
         <p className="mt-1 text-xs text-base-content/55">
-          Desbloquea logros academicos cuando alcanzas hitos.
+          {t('student.achievements.subtitle')}
           {typeof rewardedCount === 'number' ? (
             <>
               {' '}
-              Actividades recompensadas: <span className="font-medium text-base-content/80">{formatId(rewardedCount)}</span>
+              {t('student.achievements.rewardedCount')}{' '}
+              <span className="font-medium text-base-content/80">{formatId(rewardedCount)}</span>
             </>
           ) : null}
         </p>
@@ -120,6 +127,7 @@ function AchievementsHeader({ rewardedCount }: { rewardedCount?: number }) {
 }
 
 function AchievementCard({ achievement }: { achievement: StudentAchievement }) {
+  const t = useT()
   const pct = Math.min(100, Math.round((achievement.progress / achievement.threshold) * 100))
   const unlocked = achievement.unlocked
 
@@ -157,7 +165,8 @@ function AchievementCard({ achievement }: { achievement: StudentAchievement }) {
             <div className="space-y-1.5 pt-1">
               <div className="flex items-center justify-between text-xs text-base-content/60">
                 <span>
-                  Progreso {formatId(achievement.progress)} / {formatId(achievement.threshold)}
+                  {t('student.achievements.progressLabel')} {formatId(achievement.progress)} /{' '}
+                  {formatId(achievement.threshold)}
                 </span>
                 <span className="font-medium tabular-nums">{pct}%</span>
               </div>
@@ -165,22 +174,18 @@ function AchievementCard({ achievement }: { achievement: StudentAchievement }) {
                 className="progress progress-primary h-2 w-full"
                 value={achievement.progress}
                 max={achievement.threshold}
-                aria-label="Progreso del logro"
+                aria-label={t('student.achievements.progressAria')}
               />
               {achievement.status === 'eligible' ? (
-                <p className="text-xs font-medium text-primary">
-                  Ya cumpliste el hito. Tu logro se desbloqueara pronto.
-                </p>
+                <p className="text-xs font-medium text-primary">{t('student.achievements.eligibleHint')}</p>
               ) : null}
               {achievement.status === 'failed' ? (
-                <p className="text-xs text-error">
-                  Hubo un problema al registrar este logro. Se reintentara automaticamente.
-                </p>
+                <p className="text-xs text-error">{t('student.achievements.failedHint')}</p>
               ) : null}
             </div>
           ) : (
             <div className="space-y-2 pt-1">
-              <p className="text-sm font-medium text-primary">Logro desbloqueado</p>
+              <p className="text-sm font-medium text-primary">{t('student.achievements.unlocked')}</p>
             </div>
           )}
         </div>
@@ -196,14 +201,14 @@ function AchievementCard({ achievement }: { achievement: StudentAchievement }) {
           ].join(' ')}
         >
           {unlocked
-            ? 'Desbloqueado'
+            ? t('student.achievements.badgeUnlocked')
             : achievement.status === 'eligible'
-              ? 'Listo'
+              ? t('student.achievements.badgeReady')
               : achievement.status === 'in_progress'
-                ? 'En progreso'
+                ? t('student.achievements.badgeInProgress')
                 : achievement.status === 'failed'
-                  ? 'Reintentar'
-                  : 'Bloqueado'}
+                  ? t('student.achievements.badgeRetry')
+                  : t('student.achievements.badgeLocked')}
         </div>
       </div>
     </article>

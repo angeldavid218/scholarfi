@@ -1,5 +1,6 @@
 import { HiMagnifyingGlass, HiUsers } from 'react-icons/hi2'
 import { formatId } from '../../i18n/format'
+import { useT } from '../../i18n/LocaleContext'
 import type { PaginatedMeta } from '../../types'
 import { EmptyState, SectionCard } from '../ui/executive'
 import { FormField } from '../ui/FormField'
@@ -13,11 +14,11 @@ export interface RosterRow {
   roles: string[]
 }
 
-const formatRolesEs = (roles: string[]): string => {
+const formatRoles = (roles: string[], t: (key: string) => string): string => {
   const map: Record<string, string> = {
-    student: 'Estudiante',
-    teacher: 'Docente',
-    school_admin: 'Admin escolar',
+    student: t('shared.roleStudent'),
+    teacher: t('shared.roleTeacher'),
+    school_admin: t('shared.roleSchoolAdmin'),
   }
   if (!roles.length) return '—'
   return roles.map((r) => map[r] ?? r.replace(/_/g, ' ')).join(', ')
@@ -48,23 +49,27 @@ export const AdminRosterTable = ({
   onPageChange,
   onPerPageChange,
 }: AdminRosterTableProps) => {
+  const t = useT()
   return (
     <SectionCard
-      title="Usuarios de la institución"
-      subtitle="Consulta ID, correo, nombre y rol para apoyar la reasignación de permisos."
+      title={t('admin.roster.title')}
+      subtitle={t('admin.roster.subtitle')}
       titleIcon={<HiUsers aria-hidden />}
     >
       <div className="relative mt-2 space-y-4">
         {tableBusy ? (
           <div className="absolute inset-0 z-10 flex items-start justify-center rounded-lg bg-base-100/65 pt-10">
-            <span className="loading loading-md loading-spinner text-primary" aria-label="Cargando" />
+            <span
+              className="loading loading-md loading-spinner text-primary"
+              aria-label={t('admin.roster.loadingAria')}
+            />
           </div>
         ) : null}
         <FormField
           label={
             <span className="flex items-center gap-2">
               <HiMagnifyingGlass className="h-4 w-4 opacity-70" aria-hidden />
-              Buscar por nombre
+              {t('admin.roster.searchLabel')}
             </span>
           }
           className="max-w-md"
@@ -73,7 +78,7 @@ export const AdminRosterTable = ({
             type="search"
             value={searchInput}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Ej. María García"
+            placeholder={t('admin.roster.searchPlaceholder')}
             className="input input-bordered input-sm w-full"
             autoComplete="off"
           />
@@ -81,11 +86,9 @@ export const AdminRosterTable = ({
 
         {(rosterMeta?.total ?? 0) === 0 ? (
           <EmptyState
-            title="Sin usuarios que coincidan."
+            title={t('admin.roster.emptyNoMatch')}
             detail={
-              debouncedSearch
-                ? 'Prueba con otro nombre o borra el filtro.'
-                : 'Aún no hay usuarios en esta institución.'
+              debouncedSearch ? t('admin.roster.emptySearchHint') : t('admin.roster.emptyNoUsers')
             }
           />
         ) : (
@@ -93,10 +96,10 @@ export const AdminRosterTable = ({
             <TableShell compact>
               <thead>
                 <tr>
-                  <th>ID</th>
-                  <th>Correo</th>
-                  <th>Nombre</th>
-                  <th>Rol</th>
+                  <th>{t('admin.table.id')}</th>
+                  <th>{t('admin.table.email')}</th>
+                  <th>{t('admin.table.name')}</th>
+                  <th>{t('admin.table.role')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -109,7 +112,7 @@ export const AdminRosterTable = ({
                     <td className="max-w-[12rem] truncate" title={u.fullName ?? undefined}>
                       {u.fullName ?? '—'}
                     </td>
-                    <td className="text-sm">{formatRolesEs(u.roles)}</td>
+                    <td className="text-sm">{formatRoles(u.roles, t)}</td>
                   </tr>
                 ))}
               </tbody>

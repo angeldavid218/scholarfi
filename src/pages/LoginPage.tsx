@@ -13,9 +13,11 @@ import { AlertBanner } from '../components/ui/AlertBanner'
 import { FormField } from '../components/ui/FormField'
 import { LoadingButton } from '../components/ui/LoadingButton'
 import { PageSpinner } from '../components/ui/PageSpinner'
+import { useT } from '../i18n/LocaleContext'
 
 export const LoginPage = () => {
   const { login, token, profile, bootstrapping, loginError } = useAuth()
+  const t = useT()
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
 
@@ -39,7 +41,7 @@ export const LoginPage = () => {
     try {
       await login(nextEmail.trim(), nextPassword)
     } catch {
-      setLocalError('Credenciales invalidas')
+      setLocalError(t('auth.invalidCredentials'))
     } finally {
       setSubmitting(false)
     }
@@ -52,15 +54,15 @@ export const LoginPage = () => {
 
   return (
     <AuthSplitLayout
-      asideTitle="Gestiona y reconoce el mérito escolar"
-      asideBody="Revisa los logros registrados por los estudiantes, valida evidencias y aprueba la entrega de ScholarFi Credits desde un solo lugar."
-      asideCalloutTitle="Para dirección y comités escolares"
-      asideCalloutBody="Consulta el estado de cada solicitud, identifica quién la revisó y mantén un historial claro de todas las decisiones."
+      asideTitle={t('auth.loginAsideTitle')}
+      asideBody={t('auth.loginAsideBody')}
+      asideCalloutTitle={t('auth.loginAsideCalloutTitle')}
+      asideCalloutBody={t('auth.loginAsideCalloutBody')}
     >
       <div className="card border border-base-300 bg-base-100 shadow-xl">
         <div className="card-body">
           <h2 className="card-title justify-center text-2xl font-semibold text-base-content">
-            Iniciar sesion
+            {t('auth.loginTitle')}
           </h2>
           {loginError || localError ? (
             <AlertBanner tone="error">{loginError ?? localError}</AlertBanner>
@@ -70,7 +72,7 @@ export const LoginPage = () => {
               label={
                 <span className="flex items-center gap-1.5">
                   <HiEnvelope className="h-4 w-4 opacity-70" aria-hidden />
-                  Correo
+                  {t('auth.email')}
                 </span>
               }
             >
@@ -87,7 +89,7 @@ export const LoginPage = () => {
               label={
                 <span className="flex items-center gap-1.5">
                   <HiLockClosed className="h-4 w-4 opacity-70" aria-hidden />
-                  Contraseña
+                  {t('auth.password')}
                 </span>
               }
             >
@@ -104,7 +106,7 @@ export const LoginPage = () => {
                   type="button"
                   className="btn btn-ghost btn-square btn-sm absolute end-1 top-1/2 min-h-8 w-8 -translate-y-1/2 border-0"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                   aria-pressed={showPassword}
                 >
                   {showPassword ? (
@@ -120,16 +122,16 @@ export const LoginPage = () => {
                 type="submit"
                 className="btn btn-primary gap-1"
                 loading={submitting}
-                loadingLabel="Entrando…"
+                loadingLabel={t('auth.entering')}
               >
                 <HiArrowRightOnRectangle className="h-4 w-4" aria-hidden />
-                Entrar
+                {t('auth.enter')}
               </LoadingButton>
             </div>
           </form>
           <p className="mt-4 text-center text-sm text-base-content/70">
             <Link to="/registro" className="link link-primary font-medium">
-              activa tu cuenta aqui
+              {t('auth.activateAccountLink')}
             </Link>
             .
           </p>

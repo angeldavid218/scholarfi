@@ -12,6 +12,7 @@ import { TableShell } from '../../components/ui/TableShell'
 import { usePagination } from '../../hooks/usePagination'
 import { useTokenResource } from '../../hooks/useTokenResource'
 import { formatId } from '../../i18n/format'
+import { useT } from '../../i18n/LocaleContext'
 import { formatRelativeDate } from '../../utils/dates'
 import type { PaginatedMeta, PaginatedPayload } from '../../types'
 
@@ -33,6 +34,7 @@ interface QueueData {
 }
 
 export const TeacherValidationQueuePage = () => {
+  const t = useT()
   const { token } = useAuth()
   const { page, perPage, onPageChange, onPerPageChange } = usePagination()
   const { data, loading, error, reload } = useTokenResource<QueueData>({
@@ -57,10 +59,12 @@ export const TeacherValidationQueuePage = () => {
     setActionMsg(null)
     try {
       await api.patch(`/submissions/${id}/teacher-action`, { json: { action: 'validate' }, token })
-      setActionMsg(`Envio ${id} validado.`)
+      setActionMsg(t('teacher.validationQueue.validated', { id }))
       await reload(false)
     } catch (err) {
-      setActionMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : 'Accion no permitida')
+      setActionMsg(
+        err instanceof ApiError ? getApiErrorMessage(err.body) : t('teacher.validationQueue.actionDenied')
+      )
     }
   }
 
@@ -73,12 +77,14 @@ export const TeacherValidationQueuePage = () => {
         json: { reason: rejectReason.trim() },
         token,
       })
-      setActionMsg(`Envio ${rejectId} rechazado.`)
+      setActionMsg(t('teacher.validationQueue.rejected', { id: rejectId }))
       setRejectId(null)
       setRejectReason('')
       await reload(false)
     } catch (err) {
-      setActionMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : 'No se pudo rechazar')
+      setActionMsg(
+        err instanceof ApiError ? getApiErrorMessage(err.body) : t('teacher.validationQueue.rejectFailed')
+      )
     }
   }
 
@@ -87,35 +93,42 @@ export const TeacherValidationQueuePage = () => {
   return (
     <div className="space-y-6">
       <ExecutiveHero
-        eyebrow="Panel docente"
-        title="Cola de validacion"
-        subtitle="Revisa evidencia con mayor contexto y emite dictamen con trazabilidad completa."
+        eyebrow={t('teacher.validationQueue.eyebrow')}
+        title={t('teacher.validationQueue.title')}
+        subtitle={t('teacher.validationQueue.subtitle')}
       />
       <KpiStrip
         items={[
-          { label: 'Pendientes', value: formatId(queueMeta?.total ?? queue.length), hint: 'Envios por revisar' },
-          { label: 'SLA sugerido', value: '24h', hint: 'Objetivo de respuesta' },
+          {
+            label: t('teacher.validationQueue.kpiPending'),
+            value: formatId(queueMeta?.total ?? queue.length),
+            hint: t('teacher.validationQueue.kpiPendingHint'),
+          },
+          { label: t('teacher.validationQueue.kpiSla'), value: '24h', hint: t('teacher.validationQueue.kpiSlaHint') },
         ]}
       />
       {error ? <AlertBanner tone="error">{error}</AlertBanner> : null}
       {actionMsg ? <AlertBanner tone="info">{actionMsg}</AlertBanner> : null}
       <SectionCard
-        title="Cola de validacion"
-        subtitle="Espacio dedicado para revisar evidencia y decidir validacion o rechazo."
+        title={t('teacher.validationQueue.cardTitle')}
+        subtitle={t('teacher.validationQueue.cardSubtitle')}
         titleIcon={<HiInboxStack aria-hidden />}
       >
         {(queueMeta?.total ?? 0) === 0 ? (
-          <EmptyState title="Sin envios pendientes." detail="Cuando estudiantes envien evidencia, apareceran aqui." />
+          <EmptyState
+            title={t('teacher.validationQueue.emptyTitle')}
+            detail={t('teacher.validationQueue.emptyDetail')}
+          />
         ) : (
           <div className="space-y-3">
             <TableShell>
               <thead>
                 <tr>
-                  <th>ID</th>
-                  <th>Tarea</th>
-                  <th>Estudiante</th>
-                  <th>Evidencia</th>
-                  <th>Enviado</th>
+                  <th>{t('teacher.validationQueue.colId')}</th>
+                  <th>{t('teacher.validationQueue.colTask')}</th>
+                  <th>{t('teacher.validationQueue.colStudent')}</th>
+                  <th>{t('teacher.validationQueue.colEvidence')}</th>
+                  <th>{t('teacher.validationQueue.colSubmitted')}</th>
                   <th />
                 </tr>
               </thead>
@@ -136,7 +149,7 @@ export const TeacherValidationQueuePage = () => {
                         onClick={() => void validateSubmission(s.id)}
                       >
                         <HiCheck className="h-4 w-4" aria-hidden />
-                        Validar
+                        {t('teacher.validationQueue.validate')}
                       </button>
                       <button
                         type="button"
@@ -144,7 +157,7 @@ export const TeacherValidationQueuePage = () => {
                         onClick={() => setRejectId(s.id)}
                       >
                         <HiXMark className="h-4 w-4" aria-hidden />
-                        Rechazar
+                        {t('teacher.validationQueue.reject')}
                       </button>
                     </td>
                   </tr>
@@ -165,7 +178,7 @@ export const TeacherValidationQueuePage = () => {
         open={rejectId !== null}
         title={
           rejectId !== null ? (
-            <span className="text-error">Motivo de rechazo (envio #{rejectId})</span>
+            <span className="text-error">{t('teacher.validationQueue.rejectTitle', { id: rejectId })}</span>
           ) : (
             ''
           )
@@ -177,7 +190,7 @@ export const TeacherValidationQueuePage = () => {
           setRejectReason('')
         }}
         onSubmit={(e) => void submitReject(e)}
-        placeholder="Describe brevemente por que no cumple criterios…"
+        placeholder={t('teacher.validationQueue.rejectPlaceholder')}
       />
     </div>
   )

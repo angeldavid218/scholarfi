@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { HiArrowTopRightOnSquare } from 'react-icons/hi2'
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
+import { useT } from '../../i18n/LocaleContext'
 import { DiplomaCertificatePreview } from '../diploma/DiplomaCertificatePreview'
 import { solscanAddressUrl, solscanTxUrl } from '../../utils/solanaExplorer'
 
@@ -42,6 +43,7 @@ function explorerHref(diploma: StudentDiploma): string | null {
  */
 export function StudentDiplomaCard() {
   const { token, profile } = useAuth()
+  const t = useT()
   const [diplomas, setDiplomas] = useState<StudentDiploma[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -66,12 +68,12 @@ export function StudentDiplomaCard() {
 
   if (loading || diplomas.length === 0) return null
 
-  const institutionNameFallback = profile?.institutionName || 'Tu institución educativa'
+  const institutionNameFallback = profile?.institutionName || t('student.diploma.institutionFallback')
 
   return (
     <section className="space-y-6" aria-labelledby="student-diploma-heading">
       <h2 id="student-diploma-heading" className="sr-only">
-        Reconocimientos académicos verificados
+        {t('student.diploma.headingSr')}
       </h2>
       {diplomas.map((diploma) => {
         const href = explorerHref(diploma)
@@ -93,7 +95,7 @@ export function StudentDiplomaCard() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-2 hover:underline"
               >
-                Ver {diploma.achievementLabel} en Solscan
+                {t('student.diploma.viewOnSolscan', { label: diploma.achievementLabel })}
                 <HiArrowTopRightOnSquare className="h-4 w-4" aria-hidden />
               </a>
             ) : null}

@@ -9,16 +9,19 @@ import {
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { loadDemoConfig } from '../demo/demoConfig'
+import { useT } from '../i18n/LocaleContext'
 import { AppSidebar } from './app-shell/AppSidebar'
 import { ChangePasswordModal } from './app-shell/ChangePasswordModal'
 import { ScholarFiWordmark } from './BrandLogos'
 import { FeatureErrorBoundary } from './ui/FeatureErrorBoundary'
+import { LanguageSwitcher } from './ui/LanguageSwitcher'
 
 const tokenModeLabel = (import.meta.env.VITE_TOKEN_MODE_LABEL as string | undefined)?.trim() ?? ''
 
 export const AppShell = () => {
   const location = useLocation()
   const { profile, logout } = useAuth()
+  const t = useT()
   const roles = profile?.roles ?? []
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [passwordModalOpen, setPasswordModalOpen] = useState(false)
@@ -48,11 +51,11 @@ export const AppShell = () => {
               onClick={() => setMobileNavOpen((open) => !open)}
             >
               <HiBars3 className="h-5 w-5" aria-hidden />
-              <span className="sr-only">Abrir menu</span>
+              <span className="sr-only">{t('shell.openMenu')}</span>
             </button>
             <NavLink to="/" className="btn btn-ghost h-auto min-w-0 shrink-0 px-2 py-1.5">
               <ScholarFiWordmark className="h-7 w-auto max-w-[9.5rem] object-left object-contain sm:h-8" />
-              <span className="sr-only">ScholarFi — inicio</span>
+              <span className="sr-only">{t('shell.homeSr')}</span>
             </NavLink>
             {profile?.institutionName ? (
               <div
@@ -62,7 +65,7 @@ export const AppShell = () => {
                 <HiBuildingOffice2 className="h-4 w-4 shrink-0 text-primary" aria-hidden />
                 <div className="min-w-0 leading-tight">
                   <p className="text-[0.65rem] font-bold uppercase leading-none tracking-wide text-primary/80">
-                    Institución
+                    {t('shell.institution')}
                   </p>
                   <p className="truncate text-sm font-semibold text-primary">{profile.institutionName}</p>
                 </div>
@@ -70,6 +73,7 @@ export const AppShell = () => {
             ) : null}
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <LanguageSwitcher />
             {roles.length > 0 ? (
               <span className="badge badge-outline badge-sm hidden md:inline-flex">
                 {roles[0].replace('_', ' ')}
@@ -78,7 +82,7 @@ export const AppShell = () => {
             {showInternalModeBadge ? (
               <span
                 className="badge badge-ghost badge-sm hidden md:inline-flex max-w-[10rem] truncate"
-                title="Modo de ejecucion (solo equipo interno)"
+                title={t('shell.tokenModeTitle')}
               >
                 {tokenModeLabel}
               </span>
@@ -103,13 +107,13 @@ export const AppShell = () => {
                 <li role="none">
                   <button type="button" role="menuitem" onClick={() => setPasswordModalOpen(true)}>
                     <HiKey className="h-4 w-4" aria-hidden />
-                    Cambiar contraseña
+                    {t('shell.changePassword')}
                   </button>
                 </li>
                 <li role="none">
                   <button type="button" role="menuitem" onClick={() => void logout()}>
                     <HiArrowRightOnRectangle className="h-4 w-4" aria-hidden />
-                    Salir
+                    {t('shell.logout')}
                   </button>
                 </li>
               </ul>
@@ -123,7 +127,7 @@ export const AppShell = () => {
           <button
             type="button"
             className="fixed inset-0 z-40 bg-base-content/20 backdrop-blur-[1px] lg:hidden"
-            aria-label="Cerrar menu"
+            aria-label={t('shell.closeMenu')}
             onClick={() => setMobileNavOpen(false)}
           />
         ) : null}

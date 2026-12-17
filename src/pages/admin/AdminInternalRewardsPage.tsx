@@ -16,6 +16,7 @@ import { PageSpinner } from '../../components/ui/PageSpinner'
 import { usePagination } from '../../hooks/usePagination'
 import { useTokenResource } from '../../hooks/useTokenResource'
 import { formatId } from '../../i18n/format'
+import { useT } from '../../i18n/LocaleContext'
 import type { PaginatedPayload } from '../../types'
 
 interface RewardsPageData {
@@ -26,6 +27,7 @@ interface RewardsPageData {
 
 export const AdminInternalRewardsPage = () => {
   const { token } = useAuth()
+  const t = useT()
   const { page, perPage, onPageChange, onPerPageChange } = usePagination()
   const { data, loading, error, reload } = useTokenResource<RewardsPageData>({
     load: async (authToken) => {
@@ -76,10 +78,10 @@ export const AdminInternalRewardsPage = () => {
       setTitle('')
       setDescription('')
       setCreditCost('')
-      setMsg('Recompensa interna creada.')
+      setMsg(t('admin.internalRewards.created'))
       await loadCatalogAndQueue()
     } catch (err) {
-      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : 'No se pudo crear')
+      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : t('admin.internalRewards.createFailed'))
     } finally {
       setBusy(false)
     }
@@ -100,10 +102,10 @@ export const AdminInternalRewardsPage = () => {
         },
       })
       setEditDraft(null)
-      setMsg('Recompensa actualizada.')
+      setMsg(t('admin.internalRewards.updated'))
       await loadCatalogAndQueue()
     } catch (err) {
-      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : 'No se pudo actualizar')
+      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : t('admin.internalRewards.updateFailed'))
     } finally {
       setBusy(false)
     }
@@ -118,10 +120,10 @@ export const AdminInternalRewardsPage = () => {
         token,
         json: { isActive: !row.isActive },
       })
-      setMsg(row.isActive ? 'Recompensa desactivada.' : 'Recompensa activada.')
+      setMsg(row.isActive ? t('admin.internalRewards.deactivated') : t('admin.internalRewards.activated'))
       await loadCatalogAndQueue()
     } catch (err) {
-      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : 'No se pudo cambiar el estado')
+      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : t('admin.internalRewards.toggleFailed'))
     } finally {
       setBusy(false)
     }
@@ -132,10 +134,10 @@ export const AdminInternalRewardsPage = () => {
     setMsg(null)
     try {
       await api.patch(`/redemptions/${id}/approve`, { token, json: {} })
-      setMsg(`Canje #${id} aprobado. Creditos debitados.`)
+      setMsg(t('admin.internalRewards.redemptionApproved', { id }))
       await loadCatalogAndQueue()
     } catch (err) {
-      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : 'No se pudo aprobar')
+      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : t('admin.internalRewards.approveFailed'))
     }
   }
 
@@ -148,12 +150,12 @@ export const AdminInternalRewardsPage = () => {
         token,
         json: { reason: rejectReason.trim() || undefined },
       })
-      setMsg(`Canje #${rejectId} rechazado.`)
+      setMsg(t('admin.internalRewards.redemptionRejected', { id: rejectId }))
       setRejectId(null)
       setRejectReason('')
       await loadCatalogAndQueue()
     } catch (err) {
-      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : 'No se pudo rechazar')
+      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : t('admin.internalRewards.rejectFailed'))
     }
   }
 
@@ -165,16 +167,28 @@ export const AdminInternalRewardsPage = () => {
   return (
     <div className="space-y-6">
       <ExecutiveHero
-        eyebrow="Validacion temporal"
-        title="Recompensas internas"
-        subtitle="Crea recompensas del colegio con costo en creditos. Los estudiantes solicitan canje; tu apruebas o rechazas. Esta seccion es temporal antes de recompensas ONG."
+        eyebrow={t('admin.temporalValidationEyebrow')}
+        title={t('admin.internalRewards.title')}
+        subtitle={t('admin.internalRewards.subtitle')}
         leadingIcon={<HiGift aria-hidden />}
       />
       <KpiStrip
         items={[
-          { label: 'En catalogo', value: formatId(catalog.length), hint: 'Internas de la institucion' },
-          { label: 'Activas', value: formatId(activeCount), hint: 'Visibles para estudiantes' },
-          { label: 'Canjes pendientes', value: formatId(pendingCount), hint: 'Por decidir' },
+          {
+            label: t('admin.internalRewards.kpiCatalog'),
+            value: formatId(catalog.length),
+            hint: t('admin.internalRewards.kpiCatalogHint'),
+          },
+          {
+            label: t('admin.internalRewards.kpiActive'),
+            value: formatId(activeCount),
+            hint: t('admin.internalRewards.kpiActiveHint'),
+          },
+          {
+            label: t('admin.internalRewards.kpiPendingRedemptions'),
+            value: formatId(pendingCount),
+            hint: t('admin.internalRewards.kpiPendingHint'),
+          },
         ]}
       />
       {error ? <AlertBanner tone="error">{error}</AlertBanner> : null}
@@ -207,7 +221,13 @@ export const AdminInternalRewardsPage = () => {
       />
       <RejectReasonModal
         open={rejectId !== null}
-        title={rejectId !== null ? <span className="text-error">Rechazar canje #{rejectId}</span> : ''}
+        title={
+          rejectId !== null ? (
+            <span className="text-error">{t('admin.internalRewards.rejectModalTitle', { id: rejectId })}</span>
+          ) : (
+            ''
+          )
+        }
         reason={rejectReason}
         onReasonChange={setRejectReason}
         onClose={() => {
@@ -215,8 +235,8 @@ export const AdminInternalRewardsPage = () => {
           setRejectReason('')
         }}
         onSubmit={(e) => void submitReject(e)}
-        reasonLabel="Razon (opcional)"
-        placeholder="Motivo del rechazo…"
+        reasonLabel={t('admin.internalRewards.rejectReasonOptional')}
+        placeholder={t('admin.internalRewards.rejectPlaceholder')}
         required={false}
         maxLength={500}
       />

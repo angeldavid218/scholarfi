@@ -3,6 +3,7 @@ import { HiPlusCircle, HiPower, HiUserPlus } from 'react-icons/hi2'
 import { FormField } from '../ui/FormField'
 import { SectionCard } from '../ui/executive'
 import { formatId } from '../../i18n/format'
+import { useT } from '../../i18n/LocaleContext'
 import { SuperFormCard, SuperTextField } from './SuperFormCard'
 import type { InstitutionCreditPool } from './types'
 
@@ -21,16 +22,17 @@ export const SuperCreateInstitutionForm = ({
   onCodeChange,
   onSubmit,
 }: SuperCreateInstitutionFormProps) => {
+  const t = useT()
   return (
     <SuperFormCard
-      title="Crear institucion (draft)"
-      subtitle="Da de alta nuevas sedes con codigo unico para control de despliegue."
+      title={t('super.forms.createInstitutionTitle')}
+      subtitle={t('super.forms.createInstitutionSubtitle')}
       titleIcon={<HiPlusCircle aria-hidden />}
       onSubmit={onSubmit}
-      submitLabel="Crear"
+      submitLabel={t('super.forms.submitCreate')}
     >
-      <SuperTextField label="Nombre" value={name} onChange={onNameChange} required minLength={2} />
-      <SuperTextField label="Codigo unico" value={code} onChange={onCodeChange} required minLength={2} />
+      <SuperTextField label={t('super.forms.labelName')} value={name} onChange={onNameChange} required minLength={2} />
+      <SuperTextField label={t('super.forms.labelCode')} value={code} onChange={onCodeChange} required minLength={2} />
     </SuperFormCard>
   )
 }
@@ -50,16 +52,17 @@ export const SuperCreateNgoForm = ({
   onCodeChange,
   onSubmit,
 }: SuperCreateNgoFormProps) => {
+  const t = useT()
   return (
     <SuperFormCard
-      title="Crear ONG"
-      subtitle="Da de alta una nueva organización no gubernamental."
+      title={t('super.forms.createNgoTitle')}
+      subtitle={t('super.forms.createNgoSubtitle')}
       titleIcon={<HiPlusCircle aria-hidden />}
       onSubmit={onSubmit}
-      submitLabel="Crear"
+      submitLabel={t('super.forms.submitCreate')}
     >
-      <SuperTextField label="Nombre" value={name} onChange={onNameChange} required minLength={2} />
-      <SuperTextField label="Codigo unico" value={code} onChange={onCodeChange} required minLength={2} />
+      <SuperTextField label={t('super.forms.labelName')} value={name} onChange={onNameChange} required minLength={2} />
+      <SuperTextField label={t('super.forms.labelCode')} value={code} onChange={onCodeChange} required minLength={2} />
     </SuperFormCard>
   )
 }
@@ -87,37 +90,46 @@ export const SuperAllocateCreditsForm = ({
   onSubmit,
   onPreview,
 }: SuperAllocateCreditsFormProps) => {
+  const t = useT()
   return (
     <SectionCard
-      title="Asignar presupuesto de créditos"
-      subtitle="Provisiona el pool institucional para que los admins distribuyan recompensas."
+      title={t('super.forms.allocateTitle')}
+      subtitle={t('super.forms.allocateSubtitle')}
       titleIcon={<HiPlusCircle aria-hidden />}
     >
       <form className="mt-2 grid gap-4" onSubmit={onSubmit}>
-        <SuperTextField label="ID institución" value={institutionId} onChange={onInstitutionIdChange} required />
         <SuperTextField
-          label="Créditos a asignar"
+          label={t('super.forms.labelInstitutionId')}
+          value={institutionId}
+          onChange={onInstitutionIdChange}
+          required
+        />
+        <SuperTextField
+          label={t('super.forms.labelCredits')}
           value={amount}
           onChange={onAmountChange}
           type="number"
           required
           min={1}
         />
-        <SuperTextField label="Notas (opcional)" value={notes} onChange={onNotesChange} />
+        <SuperTextField label={t('super.forms.labelNotes')} value={notes} onChange={onNotesChange} />
         <div className="flex flex-wrap gap-2">
           <button type="submit" className="btn btn-primary">
-            Asignar créditos
+            {t('super.forms.allocateCredits')}
           </button>
           <button type="button" className="btn btn-outline" onClick={onPreview}>
-            Ver pool
+            {t('super.forms.viewPool')}
           </button>
         </div>
       </form>
       {poolPreview ? (
         <p className="mt-4 text-sm text-base-content/75">
-          Pool institución {formatId(poolPreview.institutionId)}:{' '}
-          <span className="font-medium text-secondary">{poolPreview.remainingCredits} disponibles</span> de{' '}
-          {poolPreview.allocatedCredits} asignados ({poolPreview.utilizedCredits} utilizados).
+          {t('super.forms.poolSummary', {
+            id: formatId(poolPreview.institutionId),
+            remaining: poolPreview.remainingCredits,
+            allocated: poolPreview.allocatedCredits,
+            utilized: poolPreview.utilizedCredits,
+          })}
         </p>
       ) : null}
     </SectionCard>
@@ -139,24 +151,30 @@ export const SuperPatchStatusForm = ({
   onStatusChange,
   onSubmit,
 }: SuperPatchStatusFormProps) => {
+  const t = useT()
   return (
     <SuperFormCard
-      title="Activar / desactivar institucion"
-      subtitle="Controla disponibilidad operativa y riesgo de cambios."
+      title={t('super.forms.patchStatusTitle')}
+      subtitle={t('super.forms.patchStatusSubtitle')}
       titleIcon={<HiPower aria-hidden />}
       onSubmit={onSubmit}
-      submitLabel="Guardar"
+      submitLabel={t('super.forms.submitSave')}
       submitClassName="btn btn-outline btn-primary w-fit"
     >
-      <SuperTextField label="ID institucion" value={institutionId} onChange={onInstitutionIdChange} required />
-      <FormField label="Estado">
+      <SuperTextField
+        label={t('super.forms.labelInstitutionIdShort')}
+        value={institutionId}
+        onChange={onInstitutionIdChange}
+        required
+      />
+      <FormField label={t('super.forms.labelStatus')}>
         <select
           value={status}
           onChange={(e) => onStatusChange(e.target.value as 'active' | 'inactive')}
           className="select select-bordered w-full"
         >
-          <option value="active">Activa</option>
-          <option value="inactive">Inactiva</option>
+          <option value="active">{t('super.forms.statusActive')}</option>
+          <option value="inactive">{t('super.forms.statusInactive')}</option>
         </select>
       </FormField>
     </SuperFormCard>
@@ -178,17 +196,18 @@ export const SuperAssignNgoAdminForm = ({
   onUserIdChange,
   onSubmit,
 }: SuperAssignNgoAdminFormProps) => {
+  const t = useT()
   return (
     <SuperFormCard
-      title="Asociar Administrador de ONG"
-      subtitle="Asocia un Administrador de ONG existente ingresando su ID de usuario."
+      title={t('super.forms.assignNgoTitle')}
+      subtitle={t('super.forms.assignNgoSubtitle')}
       titleIcon={<HiUserPlus aria-hidden />}
       onSubmit={onSubmit}
-      submitLabel="Asociar Admin"
+      submitLabel={t('super.forms.submitAssign')}
       submitClassName="btn btn-outline btn-primary w-fit"
     >
-      <SuperTextField label="ID de ONG" value={ngoId} onChange={onNgoIdChange} required />
-      <SuperTextField label="ID de Usuario" value={userId} onChange={onUserIdChange} required />
+      <SuperTextField label={t('super.forms.labelNgoId')} value={ngoId} onChange={onNgoIdChange} required />
+      <SuperTextField label={t('super.forms.labelUserId')} value={userId} onChange={onUserIdChange} required />
     </SuperFormCard>
   )
 }
@@ -216,19 +235,25 @@ export const SuperBootstrapSchoolAdminForm = ({
   onPasswordChange,
   onSubmit,
 }: SuperBootstrapSchoolAdminFormProps) => {
+  const t = useT()
   return (
     <SuperFormCard
-      title="Bootstrap primer admin escolar"
-      subtitle="Asigna custodio inicial para habilitar operacion local segura."
+      title={t('super.forms.bootstrapSchoolTitle')}
+      subtitle={t('super.forms.bootstrapSchoolSubtitle')}
       titleIcon={<HiUserPlus aria-hidden />}
       onSubmit={onSubmit}
-      submitLabel="Crear admin"
+      submitLabel={t('super.forms.submitCreateAdmin')}
     >
-      <SuperTextField label="ID institucion" value={institutionId} onChange={onInstitutionIdChange} required />
-      <SuperTextField label="Nombre completo" value={fullName} onChange={onFullNameChange} required />
-      <SuperTextField label="Correo" value={email} onChange={onEmailChange} type="email" required />
       <SuperTextField
-        label="Contrasena"
+        label={t('super.forms.labelInstitutionIdShort')}
+        value={institutionId}
+        onChange={onInstitutionIdChange}
+        required
+      />
+      <SuperTextField label={t('super.forms.labelFullName')} value={fullName} onChange={onFullNameChange} required />
+      <SuperTextField label={t('super.forms.labelEmail')} value={email} onChange={onEmailChange} type="email" required />
+      <SuperTextField
+        label={t('super.forms.labelPassword')}
         value={password}
         onChange={onPasswordChange}
         type="password"
@@ -262,19 +287,20 @@ export const SuperBootstrapNgoAdminForm = ({
   onPasswordChange,
   onSubmit,
 }: SuperBootstrapNgoAdminFormProps) => {
+  const t = useT()
   return (
     <SuperFormCard
-      title="Bootstrap Administrador de ONG"
-      subtitle="Crea y bootstrap un nuevo administrador de la ONG."
+      title={t('super.forms.bootstrapNgoTitle')}
+      subtitle={t('super.forms.bootstrapNgoSubtitle')}
       titleIcon={<HiUserPlus aria-hidden />}
       onSubmit={onSubmit}
-      submitLabel="Crear admin"
+      submitLabel={t('super.forms.submitCreateAdmin')}
     >
-      <SuperTextField label="ID de ONG" value={ngoId} onChange={onNgoIdChange} required />
-      <SuperTextField label="Nombre completo" value={fullName} onChange={onFullNameChange} required />
-      <SuperTextField label="Correo" value={email} onChange={onEmailChange} type="email" required />
+      <SuperTextField label={t('super.forms.labelNgoId')} value={ngoId} onChange={onNgoIdChange} required />
+      <SuperTextField label={t('super.forms.labelFullName')} value={fullName} onChange={onFullNameChange} required />
+      <SuperTextField label={t('super.forms.labelEmail')} value={email} onChange={onEmailChange} type="email" required />
       <SuperTextField
-        label="Contrasena"
+        label={t('super.forms.labelPassword')}
         value={password}
         onChange={onPasswordChange}
         type="password"

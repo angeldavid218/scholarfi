@@ -16,18 +16,21 @@ import type { InstitutionCreditPool, InstitutionRow, NgoRow } from '../../compon
 import { AlertBanner } from '../../components/ui/AlertBanner'
 import { ExecutiveHero, KpiStrip } from '../../components/ui/executive'
 import { useTokenResource } from '../../hooks/useTokenResource'
+import { getInstitutionStatusLabel } from '../../i18n'
 import { formatId } from '../../i18n/format'
+import { useLocale, useT } from '../../i18n/LocaleContext'
 
 interface SuperDashboardData {
   institutions: InstitutionRow[]
   ngos: NgoRow[]
 }
 
-const mutationError = (err: unknown) =>
-  err instanceof ApiError ? getApiErrorMessage(err.body) : 'Error'
-
 export const SuperHome = () => {
+  const t = useT()
+  const { locale } = useLocale()
   const { token } = useAuth()
+  const mutationError = (err: unknown) =>
+    err instanceof ApiError ? getApiErrorMessage(err.body) : t('super.home.genericError')
   const { data, loading, error, reload, setError } = useTokenResource<SuperDashboardData>({
     load: async (authToken) => {
       const [insts, orgs] = await Promise.all([
@@ -39,7 +42,7 @@ export const SuperHome = () => {
         ngos: Array.isArray(orgs) ? orgs : [],
       }
     },
-    fallbackMessage: 'Error al cargar datos',
+    fallbackMessage: t('super.home.loadError'),
   })
 
   const institutions = data?.institutions ?? []
@@ -79,7 +82,7 @@ export const SuperHome = () => {
         json: { name: instName.trim(), code: instCode.trim() },
         token,
       })
-      setMsg(`Institucion creada: ID ${created.id}, codigo ${created.code} (estado draft).`)
+      setMsg(t('super.home.institutionCreated', { id: created.id, code: created.code }))
       setInstName('')
       setInstCode('')
       await refreshQuiet()
@@ -94,12 +97,17 @@ export const SuperHome = () => {
     setMsg(null)
     const id = Number(statusId)
     if (!Number.isInteger(id) || id <= 0) {
-      setMsg('ID invalido')
+      setMsg(t('super.home.invalidId'))
       return
     }
     try {
       await api.patch(`/institutions/${id}/status`, { json: { status: statusValue }, token })
-      setMsg(`Institucion ${id} → ${statusValue}.`)
+      setMsg(
+        t('super.home.institutionStatus', {
+          id,
+          status: getInstitutionStatusLabel(statusValue, locale),
+        })
+      )
       await refreshQuiet()
     } catch (err) {
       setMsg(mutationError(err))
@@ -112,7 +120,7 @@ export const SuperHome = () => {
     setMsg(null)
     const id = Number(bootstrapInstId)
     if (!Number.isInteger(id) || id <= 0) {
-      setMsg('ID invalido')
+      setMsg(t('super.home.invalidId'))
       return
     }
     try {
@@ -120,7 +128,7 @@ export const SuperHome = () => {
         json: { fullName: adminName.trim(), email: adminEmail.trim(), password: adminPassword },
         token,
       })
-      setMsg(`Admin escolar creado para institucion ${id}.`)
+      setMsg(t('super.home.schoolAdminCreated', { id }))
       setBootstrapInstId('')
       setAdminName('')
       setAdminEmail('')
@@ -140,7 +148,7 @@ export const SuperHome = () => {
         json: { name: ngoName.trim(), code: ngoCode.trim(), status: true },
         token,
       })
-      setMsg(`ONG creada: ID ${created.id}, codigo ${created.code}.`)
+      setMsg(t('super.home.ngoCreated', { id: created.id, code: created.code }))
       setNgoName('')
       setNgoCode('')
       await refreshQuiet()
@@ -154,7 +162,7 @@ export const SuperHome = () => {
     setMsg(null)
     try {
       await api.patch(`/ngo-institutions/${id}/status`, { json: { status: !currentStatus }, token })
-      setMsg(`Estado de ONG ${id} actualizado.`)
+      setMsg(t('super.home.ngoStatusUpdated', { id }))
       await refreshQuiet()
     } catch (err) {
       setMsg(mutationError(err))
@@ -172,8 +180,8 @@ export const SuperHome = () => {
       const backfilled = result.walletsBackfilled ?? 0
       setMsg(
         backfilled > 0
-          ? `Wallets de institucion ${id} habilitados. ${backfilled} estudiante(s) provisionados.`
-          : `Wallets de institucion ${id} actualizados.`
+          ? t('super.home.walletsEnabled', { id, count: backfilled })
+          : t('super.home.walletsUpdated', { id })
       )
       await refreshQuiet()
     } catch (err) {
@@ -189,11 +197,7 @@ export const SuperHome = () => {
         json: { nftBaseImageUrl: url },
         token,
       })
-      setMsg(
-        url
-          ? `Arte NFT base actualizado para institucion ${id}.`
-          : `Arte NFT base limpiado para institucion ${id} (plantilla ScholarFi).`
-      )
+      setMsg(url ? t('super.home.nftUpdated', { id }) : t('super.home.nftCleared', { id }))
       await refreshQuiet()
     } catch (err) {
       setMsg(mutationError(err))
@@ -207,7 +211,7 @@ export const SuperHome = () => {
     setMsg(null)
     const id = Number(bootstrapNgoId)
     if (!Number.isInteger(id) || id <= 0) {
-      setMsg('ID de ONG invalido')
+      setMsg(t('super.home.invalidNgoId'))
       return
     }
     try {
@@ -215,7 +219,7 @@ export const SuperHome = () => {
         json: { fullName: ngoAdminName.trim(), email: ngoAdminEmail.trim(), password: ngoAdminPassword },
         token,
       })
-      setMsg(`Admin de ONG creado para la ONG ${id}.`)
+      setMsg(t('super.home.ngoAdminCreated', { id }))
       setBootstrapNgoId('')
       setNgoAdminName('')
       setNgoAdminEmail('')
@@ -233,11 +237,11 @@ export const SuperHome = () => {
     const id = Number(allocateInstId)
     const amount = Number(allocateAmount)
     if (!Number.isInteger(id) || id <= 0) {
-      setMsg('ID de institución inválido')
+      setMsg(t('super.home.invalidInstitutionId'))
       return
     }
     if (!Number.isInteger(amount) || amount <= 0) {
-      setMsg('Cantidad de créditos inválida')
+      setMsg(t('super.home.invalidCredits'))
       return
     }
     try {
@@ -246,7 +250,13 @@ export const SuperHome = () => {
         { json: { amount, notes: allocateNotes.trim() || undefined }, token }
       )
       setPoolPreview(result)
-      setMsg(`Asignados ${amount} créditos a institución ${id}. Disponibles: ${result.remainingCredits}.`)
+      setMsg(
+        t('super.home.creditsAllocated', {
+          amount,
+          id,
+          remaining: result.remainingCredits,
+        })
+      )
       setAllocateAmount('')
       setAllocateNotes('')
     } catch (err) {
@@ -258,7 +268,7 @@ export const SuperHome = () => {
     if (!token) return
     const id = Number(allocateInstId)
     if (!Number.isInteger(id) || id <= 0) {
-      setMsg('ID de institución inválido')
+      setMsg(t('super.home.invalidInstitutionId'))
       return
     }
     setMsg(null)
@@ -277,16 +287,16 @@ export const SuperHome = () => {
     const nid = Number(assignNgoId)
     const uid = Number(assignNgoUserId)
     if (!Number.isInteger(nid) || nid <= 0) {
-      setMsg('ID de ONG invalido')
+      setMsg(t('super.home.invalidNgoId'))
       return
     }
     if (!Number.isInteger(uid) || uid <= 0) {
-      setMsg('ID de usuario invalido')
+      setMsg(t('super.home.invalidUserId'))
       return
     }
     try {
       await api.patch(`/ngo-institutions/${nid}/assign-user`, { json: { userId: uid }, token })
-      setMsg(`Usuario ${uid} asignado como administrador de la ONG ${nid}.`)
+      setMsg(t('super.home.userAssigned', { userId: uid, ngoId: nid }))
       setAssignNgoId('')
       setAssignNgoUserId('')
       await refreshQuiet()
@@ -298,19 +308,27 @@ export const SuperHome = () => {
   return (
     <div className="space-y-6">
       <ExecutiveHero
-        eyebrow="Panel super admin"
-        title="Gobernanza multi-institucion"
-        subtitle="Configura instituciones y ONGs, habilita operacion y asegura arranque de cada sede."
+        eyebrow={t('super.home.eyebrow')}
+        title={t('super.home.title')}
+        subtitle={t('super.home.subtitle')}
       />
       <KpiStrip
         items={[
-          { label: 'Instituciones', value: formatId(institutions.length), hint: 'Total registradas' },
           {
-            label: 'Inst. Activas',
-            value: formatId(institutions.filter((institution) => institution.status === 'active').length),
-            hint: 'Operativas actualmente',
+            label: t('super.home.kpiInstitutions'),
+            value: formatId(institutions.length),
+            hint: t('super.home.kpiInstitutionsHint'),
           },
-          { label: 'ONGs registradas', value: formatId(ngos.length), hint: 'Organizaciones cargadas' },
+          {
+            label: t('super.home.kpiActive'),
+            value: formatId(institutions.filter((institution) => institution.status === 'active').length),
+            hint: t('super.home.kpiActiveHint'),
+          },
+          {
+            label: t('super.home.kpiNgos'),
+            value: formatId(ngos.length),
+            hint: t('super.home.kpiNgosHint'),
+          },
         ]}
       />
       {error ? <AlertBanner tone="error">{error}</AlertBanner> : null}

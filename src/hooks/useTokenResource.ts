@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, getApiErrorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
+import { t } from '../i18n'
 
 interface UseTokenResourceOptions<T> {
   load: (token: string) => Promise<T>
@@ -20,8 +21,9 @@ interface UseTokenResourceResult<T> {
 export const useTokenResource = <T,>({
   load,
   deps = [],
-  fallbackMessage = 'Error al cargar',
+  fallbackMessage,
 }: UseTokenResourceOptions<T>): UseTokenResourceResult<T> => {
+  const resolvedFallback = fallbackMessage ?? t('common.loadError')
   const { token } = useAuth()
   const [data, setData] = useState<T | null>(null)
   const [loading, setLoading] = useState(true)
@@ -42,12 +44,12 @@ export const useTokenResource = <T,>({
         const result = await loadRef.current(token)
         setData(result)
       } catch (e) {
-        setError(e instanceof ApiError ? getApiErrorMessage(e.body) : fallbackMessage)
+        setError(e instanceof ApiError ? getApiErrorMessage(e.body) : resolvedFallback)
       } finally {
         setLoading(false)
       }
     },
-    [token, fallbackMessage]
+    [token, resolvedFallback]
   )
 
   useEffect(() => {

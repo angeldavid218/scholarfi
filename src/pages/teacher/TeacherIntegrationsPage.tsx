@@ -10,7 +10,8 @@ import {
 import { AlertBanner } from '../../components/ui/AlertBanner'
 import { EmptyState, ExecutiveHero, SectionCard } from '../../components/ui/executive'
 import { PageSpinner } from '../../components/ui/PageSpinner'
-import { CREDIT_TOKEN_NAME } from '../../i18n/es'
+import { CREDIT_TOKEN_NAME } from '../../i18n'
+import { useT } from '../../i18n/LocaleContext'
 
 type IntegrationStatus = {
   connected: boolean
@@ -34,6 +35,7 @@ type ClassroomCourseWorkResponse = {
 }
 
 export function TeacherIntegrationsPage() {
+  const t = useT()
   const { token } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const [status, setStatus] = useState<IntegrationStatus | null>(null)
@@ -46,8 +48,10 @@ export function TeacherIntegrationsPage() {
   const [loadingCourseWork, setLoadingCourseWork] = useState(false)
   const [importing, setImporting] = useState(false)
   const [actionMsg, setActionMsg] = useState<string | null>(null)
+  const [actionMsgSuccess, setActionMsgSuccess] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [importMsg, setImportMsg] = useState<string | null>(null)
+  const [importMsgSuccess, setImportMsgSuccess] = useState(false)
   const [connecting, setConnecting] = useState(false)
   const [nextPageToken, setNextPageToken] = useState<string | null>(null)
   const [pageTokenStack, setPageTokenStack] = useState<string[]>([])
@@ -86,9 +90,9 @@ export function TeacherIntegrationsPage() {
         setSelectedCourseWorkMap(new Map())
       }
     } catch (e) {
-      setError(e instanceof ApiError ? getApiErrorMessage(e.body) : 'Error al cargar integracion')
+      setError(e instanceof ApiError ? getApiErrorMessage(e.body) : t('teacher.integrations.loadError'))
     }
-  }, [token])
+  }, [token, t])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -99,13 +103,14 @@ export function TeacherIntegrationsPage() {
   useEffect(() => {
     if (oauthConnected || oauthError) {
       const msg = oauthConnected
-        ? 'Google Classroom conectado correctamente.'
-        : `No se pudo conectar Google Classroom: ${oauthError}`
+        ? t('teacher.integrations.connected')
+        : t('teacher.integrations.connectFailed', { error: oauthError ?? '' })
       // eslint-disable-next-line react-hooks/set-state-in-effect
+      setActionMsgSuccess(Boolean(oauthConnected))
       setActionMsg(msg)
       setSearchParams({}, { replace: true })
     }
-  }, [oauthConnected, oauthError, setSearchParams])
+  }, [oauthConnected, oauthError, setSearchParams, t])
 
   async function connectClassroom() {
     if (!token) return
@@ -123,14 +128,16 @@ export function TeacherIntegrationsPage() {
         return
       }
       await loadStatus()
+      setActionMsgSuccess(true)
       setActionMsg(
-        data.mockMode || data.connected
-          ? 'Classroom de demo conectado. Importa Matematicas 3A (2 tareas) para sincronizar.'
-          : 'Google Classroom conectado correctamente.'
+        data.mockMode
+          ? t('teacher.integrations.demoConnected')
+          : t('teacher.integrations.connected')
       )
     } catch (e) {
+      setActionMsgSuccess(false)
       setActionMsg(
-        e instanceof ApiError ? getApiErrorMessage(e.body) : 'No se pudo iniciar la conexion'
+        e instanceof ApiError ? getApiErrorMessage(e.body) : t('teacher.integrations.connectStartFailed')
       )
     } finally {
       setConnecting(false)
@@ -147,10 +154,12 @@ export function TeacherIntegrationsPage() {
       setSelectedCourseWorkMap(new Map())
       setCourseWork([])
       await loadStatus()
-      setActionMsg('Google Classroom desconectado.')
+      setActionMsgSuccess(true)
+      setActionMsg(t('teacher.integrations.disconnected'))
     } catch (e) {
+      setActionMsgSuccess(false)
       setActionMsg(
-        e instanceof ApiError ? getApiErrorMessage(e.body) : 'No se pudo desconectar'
+        e instanceof ApiError ? getApiErrorMessage(e.body) : t('teacher.integrations.disconnectFailed')
       )
     }
   }
@@ -239,7 +248,7 @@ export function TeacherIntegrationsPage() {
         }
       } else {
         setCourseworkError({
-          message: 'No se pudieron cargar las tareas',
+          message: t('teacher.integrations.courseworkLoadFailed'),
           code: null,
           canRetry: true,
         })
@@ -316,7 +325,7 @@ export function TeacherIntegrationsPage() {
           } else {
             failures.push(
               `${work.title}: ${
-                err instanceof ApiError ? getApiErrorMessage(err.body) : 'Error desconocido'
+                err instanceof ApiError ? getApiErrorMessage(err.body) : t('common.unknownError')
               }`
             )
           }
@@ -327,27 +336,29 @@ export function TeacherIntegrationsPage() {
       if (imported > 0) {
         parts.push(
           imported === 1
-            ? '1 tarea importada desde Google Classroom'
-            : `${imported} tareas importadas desde Google Classroom`
+            ? t('teacher.integrations.importOne')
+            : t('teacher.integrations.importMany', { count: imported })
         )
       }
       if (skipped > 0) {
         parts.push(
-          skipped === 1 ? '1 ya estaba importada' : `${skipped} ya estaban importadas`
+          skipped === 1 ? t('teacher.integrations.skippedOne') : t('teacher.integrations.skippedMany', { count: skipped })
         )
       }
       if (failures.length > 0) {
         parts.push(
           failures.length === 1
-            ? `1 fallo: ${failures[0]}`
-            : `${failures.length} fallos. Primero: ${failures[0]}`
+            ? t('teacher.integrations.failureOne', { detail: failures[0] })
+            : t('teacher.integrations.failureMany', { count: failures.length, detail: failures[0] })
         )
       }
 
+      const hadSuccess = imported > 0 || skipped > 0
+      setImportMsgSuccess(hadSuccess)
       setImportMsg(
         parts.length > 0
-          ? `${parts.join('. ')}. Los estudiantes pueden enviar evidencia en ScholarFi.`
-          : 'No se importaron tareas.'
+          ? `${parts.join('. ')}. ${t('teacher.integrations.importFooter')}`
+          : t('teacher.integrations.importNone')
       )
 
       if (imported > 0 || skipped > 0) {
@@ -387,12 +398,12 @@ export function TeacherIntegrationsPage() {
   return (
     <div className="space-y-6">
       <ExecutiveHero
-        eyebrow="Integraciones"
-        title={status?.mockMode ? 'Classroom (demo)' : 'Google Classroom'}
+        eyebrow={t('teacher.integrations.eyebrow')}
+        title={status?.mockMode ? t('teacher.integrations.titleDemo') : t('teacher.integrations.titleLive')}
         subtitle={
           status?.mockMode
-            ? 'Usa el Classroom de fixtures: importa Matematicas 3A (2 tareas) y sincroniza calificaciones de demo. No se necesita cuenta de Google.'
-            : 'Conecta tu cuenta, importa tareas con recompensa y sincroniza calificaciones cuando los estudiantes completen en ScholarFi.'
+            ? t('teacher.integrations.subtitleDemo')
+            : t('teacher.integrations.subtitleLive')
         }
       />
 
@@ -401,11 +412,7 @@ export function TeacherIntegrationsPage() {
         <div
           role="status"
           aria-live="polite"
-          className={
-            actionMsg.includes('correctamente') || actionMsg.includes('desconectado')
-              ? 'alert alert-success text-sm'
-              : 'alert alert-warning text-sm'
-          }
+          className={actionMsgSuccess ? 'alert alert-success text-sm' : 'alert alert-warning text-sm'}
         >
           {actionMsg}
         </div>
@@ -413,41 +420,42 @@ export function TeacherIntegrationsPage() {
 
       {status?.mockMode ? (
         <div role="status" className="alert alert-info text-sm">
-          Las tareas y calificaciones salen de fixtures (Matematicas 3A tiene 2 items; Sofia y
-          Valentina tienen nota 8). No hay conexion a Google.
+          {t('teacher.integrations.mockBanner')}
         </div>
       ) : null}
 
       <SectionCard
-        title="Conexion"
+        title={t('teacher.integrations.connectionTitle')}
         subtitle={
           status?.mockMode
-            ? 'Activa el Classroom de demo para listar cursos y tareas de fixtures.'
-            : 'Autoriza ScholarFi para leer cursos, tareas y calificaciones (solo lectura).'
+            ? t('teacher.integrations.connectionSubtitleDemo')
+            : t('teacher.integrations.connectionSubtitleLive')
         }
         titleIcon={<HiLink aria-hidden />}
       >
         {status?.connected ? (
           <div className="space-y-3">
             <p className="text-sm text-base-content/80">
-              Conectado como <strong>{status.externalEmail}</strong>
+              {t('teacher.integrations.connectedAs')} <strong>{status.externalEmail}</strong>
               {status.lastSyncAt ? (
                 <span className="block text-base-content/60">
-                  Ultima sincronizacion: {new Date(status.lastSyncAt).toLocaleString()}
+                  {t('teacher.integrations.lastSync', {
+                    at: new Date(status.lastSyncAt).toLocaleString(),
+                  })}
                 </span>
               ) : null}
             </p>
             <button type="button" className="btn btn-outline btn-sm gap-1" onClick={() => void disconnectClassroom()}>
               <HiXMark className="h-4 w-4" aria-hidden />
-              Desconectar
+              {t('teacher.integrations.disconnect')}
             </button>
           </div>
         ) : (
           <div className="space-y-3">
             <p className="text-sm text-base-content/70">
               {status?.mockMode
-                ? 'Un clic conecta el Classroom de demo. Luego importa Matematicas 3A (todas las tareas) con recompensa y nota minima.'
-                : 'Necesitas una cuenta de Google Workspace de tu institucion. Los estudiantes deben usar el mismo correo en ScholarFi que en Classroom.'}
+                ? t('teacher.integrations.connectHelpDemo')
+                : t('teacher.integrations.connectHelpLive')}
             </p>
             <button
               type="button"
@@ -460,7 +468,7 @@ export function TeacherIntegrationsPage() {
               ) : (
                 <HiLink className="h-4 w-4" aria-hidden />
               )}
-              {status?.mockMode ? 'Usar Classroom de demo' : 'Conectar Google Classroom'}
+              {status?.mockMode ? t('teacher.integrations.connectDemo') : t('teacher.integrations.connectLive')}
             </button>
           </div>
         )}
@@ -468,20 +476,20 @@ export function TeacherIntegrationsPage() {
 
       {status?.connected ? (
         <SectionCard
-          title="Importar tareas con recompensa"
-          subtitle="Elige un curso, selecciona una o varias tareas de Classroom y define la nota minima absoluta para obtener la recompensa."
+          title={t('teacher.integrations.importTitle')}
+          subtitle={t('teacher.integrations.importSubtitle')}
           titleIcon={<HiArrowPath aria-hidden />}
         >
           {courses.length === 0 ? (
             <EmptyState
-              title="No hay cursos disponibles"
-              detail="Verifica que tengas clases activas en Google Classroom."
+              title={t('teacher.integrations.noCoursesTitle')}
+              detail={t('teacher.integrations.noCoursesDetail')}
             />
           ) : (
             <form className="mt-2 grid max-w-2xl gap-4" onSubmit={onImportSelected}>
               <label className="form-control w-full">
                 <div className="label pt-0">
-                  <span className="label-text">Curso</span>
+                  <span className="label-text">{t('teacher.integrations.courseLabel')}</span>
                 </div>
                 <select
                   className="select select-bordered w-full"
@@ -489,7 +497,7 @@ export function TeacherIntegrationsPage() {
                   onChange={(e) => void onCourseChange(e.target.value)}
                   required
                 >
-                  <option value="">Selecciona un curso</option>
+                  <option value="">{t('teacher.integrations.selectCourse')}</option>
                   {courses.map((course) => (
                     <option key={course.id} value={course.id}>
                       {course.name}
@@ -518,7 +526,7 @@ export function TeacherIntegrationsPage() {
                     <p>{courseworkError.message}</p>
                     {courseworkError.code === 'GOOGLE_TOKEN_EXPIRED' ? (
                       <p className="mt-1 text-xs">
-                        Usa el boton "Desconectar" arriba, luego reconecta tu cuenta de Google Classroom.
+                        {t('teacher.integrations.tokenExpiredHint')}
                       </p>
                     ) : null}
                   </div>
@@ -528,7 +536,7 @@ export function TeacherIntegrationsPage() {
                       className="btn btn-outline btn-sm"
                       onClick={() => selectedCourseId && void loadCoursework(selectedCourseId, pageTokenStack[pageTokenStack.length - 1] ?? null)}
                     >
-                      Reintentar
+                      {t('common.retry')}
                     </button>
                   ) : null}
                 </div>
@@ -540,7 +548,9 @@ export function TeacherIntegrationsPage() {
 
               <label className="form-control w-full">
                 <div className="label pt-0">
-                  <span className="label-text">{CREDIT_TOKEN_NAME} por estudiante recompensado</span>
+                  <span className="label-text">
+                    {t('teacher.integrations.rewardLabel', { creditToken: CREDIT_TOKEN_NAME })}
+                  </span>
                 </div>
                 <input
                   name="rewardAmount"
@@ -555,7 +565,7 @@ export function TeacherIntegrationsPage() {
 
               <label className="form-control w-full">
                 <div className="label pt-0">
-                  <span className="label-text">Nota minima (absoluta)</span>
+                  <span className="label-text">{t('teacher.integrations.minGradeLabel')}</span>
                 </div>
                 <input
                   name="minGrade"
@@ -568,7 +578,7 @@ export function TeacherIntegrationsPage() {
                 />
                 <div className="label">
                   <span className="label-text-alt">
-                    Se aplica a todas las tareas importadas. Ejemplo: 6 significa assignedGrade &gt;= 6 en Classroom.
+                    {t('teacher.integrations.minGradeHint')}
                   </span>
                 </div>
               </label>
@@ -577,11 +587,7 @@ export function TeacherIntegrationsPage() {
                 <div
                   role="status"
                   aria-live="polite"
-                  className={
-                    importMsg.includes('importada') || importMsg.includes('importadas')
-                      ? 'alert alert-success text-sm'
-                      : 'alert alert-error text-sm'
-                  }
+                  className={importMsgSuccess ? 'alert alert-success text-sm' : 'alert alert-error text-sm'}
                 >
                   {importMsg}
                 </div>
@@ -596,11 +602,11 @@ export function TeacherIntegrationsPage() {
                   {importing ? (
                     <span className="loading loading-sm loading-spinner" aria-hidden />
                   ) : null}
-                  Importar seleccionadas
+                  {t('teacher.integrations.importSelected')}
                   {selectedCourseWorkIds.length > 0 ? ` (${selectedCourseWorkIds.length})` : ''}
                 </button>
                 <Link to="/teacher" className="btn btn-ghost">
-                  Ir a mis tareas
+                  {t('teacher.integrations.goToTasks')}
                 </Link>
               </div>
             </form>

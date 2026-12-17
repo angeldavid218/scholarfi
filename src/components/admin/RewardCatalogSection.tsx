@@ -1,6 +1,8 @@
 import { type FormEvent } from 'react'
 import { HiCheck, HiGift, HiPencilSquare, HiXMark } from 'react-icons/hi2'
+import { getRedemptionStatusLabel } from '../../i18n'
 import { formatCreditsWithUnit, formatId } from '../../i18n/format'
+import { useLocale, useT } from '../../i18n/LocaleContext'
 import { formatRelativeDate } from '../../utils/dates'
 import type { PaginatedMeta } from '../../types'
 import { EmptyState, SectionCard } from '../ui/executive'
@@ -44,14 +46,6 @@ export interface EditDraft {
   creditCost: string
 }
 
-const statusLabelEs = (status: string): string => {
-  if (status === 'pending') return 'Pendiente'
-  if (status === 'completed') return 'Completado'
-  if (status === 'rejected') return 'Rechazado'
-  if (status === 'failed') return 'Fallido'
-  return status
-}
-
 interface RewardCatalogSectionProps {
   catalog: CatalogReward[]
   title: string
@@ -83,26 +77,27 @@ export const RewardCatalogSection = ({
   onToggleActive,
   onEditDraftChange,
 }: RewardCatalogSectionProps) => {
+  const t = useT()
   return (
     <>
       <div className="grid gap-6 lg:grid-cols-2">
         <SectionCard
-          title="Nueva recompensa"
-          subtitle="Titulo, descripcion opcional y costo en Credit."
+          title={t('admin.internalRewards.catalog.newTitle')}
+          subtitle={t('admin.internalRewards.catalog.newSubtitle')}
           titleIcon={<HiGift aria-hidden />}
         >
           <form className="mt-2 grid gap-4" onSubmit={onCreate}>
-            <FormField label="Titulo">
+            <FormField label={t('admin.internalRewards.catalog.titleLabel')}>
               <input
                 className="input input-bordered w-full"
                 required
                 maxLength={200}
                 value={title}
                 onChange={(e) => onTitleChange(e.target.value)}
-                placeholder="Ej. Pase a biblioteca"
+                placeholder={t('admin.internalRewards.catalog.titlePlaceholder')}
               />
             </FormField>
-            <FormField label="Descripcion (opcional)">
+            <FormField label={t('admin.internalRewards.catalog.descriptionOptional')}>
               <textarea
                 className="textarea textarea-bordered w-full"
                 rows={3}
@@ -111,7 +106,7 @@ export const RewardCatalogSection = ({
                 onChange={(e) => onDescriptionChange(e.target.value)}
               />
             </FormField>
-            <FormField label="Costo en creditos">
+            <FormField label={t('admin.internalRewards.catalog.creditCost')}>
               <input
                 type="number"
                 min={1}
@@ -122,28 +117,28 @@ export const RewardCatalogSection = ({
               />
             </FormField>
             <button type="submit" className="btn btn-primary w-fit" disabled={busy}>
-              Crear recompensa
+              {t('admin.internalRewards.catalog.createButton')}
             </button>
           </form>
         </SectionCard>
 
         <SectionCard
-          title="Catalogo interno"
-          subtitle="Edita costo o desactiva sin borrar historial de canjes."
+          title={t('admin.internalRewards.catalog.listTitle')}
+          subtitle={t('admin.internalRewards.catalog.listSubtitle')}
           titleIcon={<HiPencilSquare aria-hidden />}
         >
           {catalog.length === 0 ? (
             <EmptyState
-              title="Sin recompensas internas."
-              detail="Crea la primera para que los estudiantes la vean en el marketplace."
+              title={t('admin.internalRewards.catalog.emptyTitle')}
+              detail={t('admin.internalRewards.catalog.emptyDetail')}
             />
           ) : (
             <TableShell>
               <thead>
                 <tr>
-                  <th>Titulo</th>
-                  <th>Costo</th>
-                  <th>Estado</th>
+                  <th>{t('admin.table.title')}</th>
+                  <th>{t('admin.table.cost')}</th>
+                  <th>{t('common.status')}</th>
                   <th />
                 </tr>
               </thead>
@@ -159,7 +154,9 @@ export const RewardCatalogSection = ({
                     <td className="whitespace-nowrap">{formatCreditsWithUnit(row.creditCost)}</td>
                     <td>
                       <StatusBadge tone={row.isActive ? 'success' : 'ghost'}>
-                        {row.isActive ? 'Activa' : 'Inactiva'}
+                        {row.isActive
+                          ? t('admin.internalRewards.catalog.active')
+                          : t('admin.internalRewards.catalog.inactive')}
                       </StatusBadge>
                     </td>
                     <td className="flex flex-wrap gap-1">
@@ -176,7 +173,7 @@ export const RewardCatalogSection = ({
                           })
                         }
                       >
-                        Editar
+                        {t('common.edit')}
                       </button>
                       <button
                         type="button"
@@ -184,7 +181,7 @@ export const RewardCatalogSection = ({
                         disabled={busy}
                         onClick={() => onToggleActive(row)}
                       >
-                        {row.isActive ? 'Desactivar' : 'Activar'}
+                        {row.isActive ? t('admin.actions.deactivate') : t('admin.actions.activate')}
                       </button>
                     </td>
                   </tr>
@@ -198,11 +195,11 @@ export const RewardCatalogSection = ({
       <Modal
         open={editDraft !== null}
         onClose={() => onEditDraftChange(null)}
-        title={editDraft ? `Editar recompensa #${editDraft.id}` : ''}
+        title={editDraft ? t('admin.internalRewards.catalog.editModalTitle', { id: editDraft.id }) : ''}
       >
         {editDraft ? (
           <form className="flex flex-col gap-4" onSubmit={onEdit}>
-            <FormField label="Titulo">
+            <FormField label={t('admin.internalRewards.catalog.titleLabel')}>
               <input
                 className="input input-bordered w-full"
                 required
@@ -211,7 +208,7 @@ export const RewardCatalogSection = ({
                 onChange={(e) => onEditDraftChange({ ...editDraft, title: e.target.value })}
               />
             </FormField>
-            <FormField label="Descripcion">
+            <FormField label={t('admin.internalRewards.catalog.descriptionLabel')}>
               <textarea
                 className="textarea textarea-bordered w-full"
                 rows={3}
@@ -220,7 +217,7 @@ export const RewardCatalogSection = ({
                 onChange={(e) => onEditDraftChange({ ...editDraft, description: e.target.value })}
               />
             </FormField>
-            <FormField label="Costo en creditos">
+            <FormField label={t('admin.internalRewards.catalog.creditCost')}>
               <input
                 type="number"
                 min={1}
@@ -232,10 +229,10 @@ export const RewardCatalogSection = ({
             </FormField>
             <div className="modal-action mt-0 flex flex-wrap justify-end gap-2">
               <button type="button" className="btn btn-ghost" onClick={() => onEditDraftChange(null)}>
-                Cancelar
+                {t('common.cancel')}
               </button>
               <button type="submit" className="btn btn-primary" disabled={busy}>
-                Guardar
+                {t('common.save')}
               </button>
             </div>
           </form>
@@ -266,28 +263,30 @@ export const RedemptionsQueueSection = ({
   onApprove,
   onReject,
 }: RedemptionsQueueSectionProps) => {
+  const t = useT()
+  const { locale } = useLocale()
   return (
     <SectionCard
-      title="Solicitudes de canje"
-      subtitle="Aprueba para debitar creditos del estudiante o rechaza con motivo."
+      title={t('admin.internalRewards.redemptions.title')}
+      subtitle={t('admin.internalRewards.redemptions.subtitle')}
       titleIcon={<HiCheck aria-hidden />}
     >
       {(redemptionMeta?.total ?? 0) === 0 ? (
         <EmptyState
-          title="Sin canjes pendientes."
-          detail="Cuando un estudiante solicite una recompensa interna, aparecera aqui."
+          title={t('admin.internalRewards.redemptions.emptyTitle')}
+          detail={t('admin.internalRewards.redemptions.emptyDetail')}
         />
       ) : (
         <div className="space-y-3">
           <TableShell>
             <thead>
               <tr>
-                <th>ID</th>
-                <th>Estudiante</th>
-                <th>Recompensa</th>
-                <th>Costo</th>
-                <th>Estado</th>
-                <th>Solicitado</th>
+                <th>{t('admin.table.id')}</th>
+                <th>{t('admin.table.student')}</th>
+                <th>{t('admin.table.reward')}</th>
+                <th>{t('admin.table.cost')}</th>
+                <th>{t('common.status')}</th>
+                <th>{t('admin.table.requested')}</th>
                 <th />
               </tr>
             </thead>
@@ -295,13 +294,15 @@ export const RedemptionsQueueSection = ({
               {redemptions.map((r) => (
                 <tr key={r.id}>
                   <th>{formatId(r.id)}</th>
-                  <td title={`ID: ${formatId(r.userId)}`}>
+                  <td title={t('admin.internalRewards.redemptions.userIdTitle', { id: formatId(r.userId) })}>
                     {r.studentName?.trim() ? r.studentName : formatId(r.userId)}
                   </td>
                   <td>{r.rewardTitle ?? formatId(r.rewardId)}</td>
                   <td className="whitespace-nowrap">{formatCreditsWithUnit(r.amount)}</td>
                   <td>
-                    <StatusBadge tone={redemptionStatusTone(r.status)}>{statusLabelEs(r.status)}</StatusBadge>
+                    <StatusBadge tone={redemptionStatusTone(r.status)}>
+                      {getRedemptionStatusLabel(r.status, locale)}
+                    </StatusBadge>
                   </td>
                   <td className="whitespace-nowrap text-sm text-base-content/70">
                     <span title={r.createdAt}>{formatRelativeDate(new Date(r.createdAt))}</span>
@@ -313,7 +314,7 @@ export const RedemptionsQueueSection = ({
                       onClick={() => onApprove(r.id)}
                     >
                       <HiCheck className="h-4 w-4" aria-hidden />
-                      Aprobar
+                      {t('admin.actions.approve')}
                     </button>
                     <button
                       type="button"
@@ -321,7 +322,7 @@ export const RedemptionsQueueSection = ({
                       onClick={() => onReject(r.id)}
                     >
                       <HiXMark className="h-4 w-4" aria-hidden />
-                      Rechazar
+                      {t('admin.actions.reject')}
                     </button>
                   </td>
                 </tr>

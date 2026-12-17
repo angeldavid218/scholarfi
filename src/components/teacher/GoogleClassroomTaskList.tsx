@@ -1,3 +1,4 @@
+import { useT } from '../../i18n/LocaleContext'
 import { EmptyState } from '../ui/executive'
 
 export type GoogleClassroomCourseWork = {
@@ -35,6 +36,7 @@ export function GoogleClassroomTaskList({
   onNextPage,
   onPrevPage,
 }: GoogleClassroomTaskListProps) {
+  const t = useT()
   const allSelected = tasks.length > 0 && tasks.every((task) => selectedIds.includes(task.id))
   const showPagination = (hasNextPage || hasPrevPage) && (onNextPage || onPrevPage)
 
@@ -48,7 +50,7 @@ export function GoogleClassroomTaskList({
 
   function toggleSelectAll() {
     if (allSelected) {
-      onSelectedIdsChange(selectedIds.filter(id => !tasks.some(task => task.id === id)))
+      onSelectedIdsChange(selectedIds.filter((id) => !tasks.some((task) => task.id === id)))
     } else {
       const newIds = [...selectedIds]
       for (const task of tasks) {
@@ -60,28 +62,33 @@ export function GoogleClassroomTaskList({
     }
   }
 
+  const selectedPart =
+    selectedIds.length > 0
+      ? t('teacher.classroomList.selectedPart', { count: selectedIds.length })
+      : ''
+
   return (
     <div className="form-control w-full">
       <div className="label pt-0">
-        <span className="label-text">Tareas de Classroom</span>
+        <span className="label-text">{t('teacher.classroomList.label')}</span>
         {courseSelected && tasks.length > 0 ? (
           <span className="label-text-alt">
-            {selectedIds.length} de {tasks.length} seleccionadas
+            {t('teacher.classroomList.selected', { selected: selectedIds.length, total: tasks.length })}
           </span>
         ) : null}
       </div>
 
       {!courseSelected ? (
-        <p className="text-sm text-base-content/60">Selecciona un curso para ver sus tareas.</p>
+        <p className="text-sm text-base-content/60">{t('teacher.classroomList.selectCourse')}</p>
       ) : loading ? (
         <div className="flex items-center gap-2 py-6 text-sm text-base-content/70">
           <span className="loading loading-sm loading-spinner text-primary" aria-hidden />
-          Cargando tareas...
+          {t('teacher.classroomList.loading')}
         </div>
       ) : tasks.length === 0 ? (
         <EmptyState
-          title="Sin tareas en este curso"
-          detail="No hay coursework publicado en Google Classroom para este curso."
+          title={t('teacher.classroomList.emptyTitle')}
+          detail={t('teacher.classroomList.emptyDetail')}
         />
       ) : (
         <div className="overflow-hidden rounded-lg border border-base-300">
@@ -92,9 +99,9 @@ export function GoogleClassroomTaskList({
                 className="checkbox checkbox-sm checkbox-primary"
                 checked={allSelected}
                 onChange={toggleSelectAll}
-                aria-label="Seleccionar todas las tareas de esta página"
+                aria-label={t('teacher.classroomList.selectPageAria')}
               />
-              Seleccionar esta página
+              {t('teacher.classroomList.selectPage')}
             </label>
           </div>
           <ul
@@ -112,14 +119,14 @@ export function GoogleClassroomTaskList({
                       className="checkbox checkbox-sm checkbox-primary mt-0.5"
                       checked={checked}
                       onChange={() => toggleTask(task.id)}
-                      aria-label={`Seleccionar ${task.title}`}
+                      aria-label={t('teacher.classroomList.selectTaskAria', { title: task.title })}
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium text-base-content">
                         {task.title}
                         {task.maxPoints != null ? (
                           <span className="ml-1 font-normal text-base-content/60">
-                            ({task.maxPoints} pts)
+                            {t('teacher.classroomList.points', { points: task.maxPoints })}
                           </span>
                         ) : null}
                       </span>
@@ -137,30 +144,32 @@ export function GoogleClassroomTaskList({
           {showPagination ? (
             <nav
               className="flex items-center justify-between gap-2 border-t border-base-300 bg-base-200/50 px-3 py-2"
-              aria-label="Paginación de tareas"
+              aria-label={t('teacher.classroomList.paginationAria')}
             >
               <button
                 type="button"
                 className="btn btn-outline btn-xs"
                 onClick={onPrevPage}
                 disabled={!hasPrevPage || loading}
-                aria-label="Página anterior"
+                aria-label={t('teacher.classroomList.prevAria')}
               >
-                Anterior
+                {t('teacher.classroomList.prev')}
               </button>
               <span className="text-xs text-base-content/60" role="status" aria-live="polite">
-                {selectedIds.length > 0 && `${selectedIds.length} seleccionada(s) · `}
-                Página {pageNumber}
-                {hasNextPage ? '' : ' (última)'}
+                {t('teacher.classroomList.pageStatus', {
+                  selectedPart,
+                  page: pageNumber,
+                  lastPart: hasNextPage ? '' : t('teacher.classroomList.lastPage'),
+                })}
               </span>
               <button
                 type="button"
                 className="btn btn-outline btn-xs"
                 onClick={onNextPage}
                 disabled={!hasNextPage || loading}
-                aria-label="Página siguiente"
+                aria-label={t('teacher.classroomList.nextAria')}
               >
-                Siguiente
+                {t('teacher.classroomList.next')}
               </button>
             </nav>
           ) : null}

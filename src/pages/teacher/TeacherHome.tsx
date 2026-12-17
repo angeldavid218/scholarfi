@@ -9,6 +9,7 @@ import { loadDemoConfig } from '../../demo/demoConfig'
 import { useClassroomSync } from '../../hooks/useClassroomSync'
 import { usePagination } from '../../hooks/usePagination'
 import { useTokenResource } from '../../hooks/useTokenResource'
+import { useT } from '../../i18n/LocaleContext'
 import { formatCreditsWithUnit, formatId } from '../../i18n/format'
 import type { PaginatedMeta, PaginatedPayload } from '../../types'
 
@@ -33,6 +34,7 @@ interface TeacherHomeData {
 }
 
 export const TeacherHome = () => {
+  const t = useT()
   const { token } = useAuth()
   const { page, perPage, onPageChange, onPerPageChange } = usePagination()
   const [classroomDemo, setClassroomDemo] = useState(false)
@@ -79,12 +81,12 @@ export const TeacherHome = () => {
     try {
       await api.patch(`/tasks/${id}/close`, { json: {}, token })
       sync.setActionMsgTone('success')
-      sync.setActionMsg(`Tarea ${id} cerrada.`)
+      sync.setActionMsg(t('teacher.home.taskClosed', { id }))
       await reload(true)
     } catch (err) {
       sync.setActionMsgTone('error')
       sync.setActionMsg(
-        err instanceof ApiError ? getApiErrorMessage(err.body) : 'No se pudo cerrar la tarea'
+        err instanceof ApiError ? getApiErrorMessage(err.body) : t('teacher.home.closeTaskFailed')
       )
     }
   }
@@ -97,19 +99,23 @@ export const TeacherHome = () => {
   return (
     <div className="space-y-6">
       <ExecutiveHero
-        eyebrow="Panel docente"
-        title="Mis tareas de Classroom"
-        subtitle="Importa actividades y estudiantes desde Google Classroom y administra el portafolio de tareas de tu clase."
+        eyebrow={t('teacher.home.eyebrow')}
+        title={t('teacher.home.title')}
+        subtitle={t('teacher.home.subtitle')}
       />
       <KpiStrip
         items={[
-          { label: 'Tareas propias', value: formatId(totalTasks), hint: 'Inventario actual' },
+          {
+            label: t('teacher.home.kpiOwnTasks'),
+            value: formatId(totalTasks),
+            hint: t('teacher.home.kpiOwnTasksHint'),
+          },
           ...(creditPool?.hasPool
             ? [
                 {
-                  label: 'Presupuesto docente',
+                  label: t('teacher.home.kpiBudget'),
                   value: formatCreditsWithUnit(creditPool.remainingCredits),
-                  hint: 'Disponible para recompensas autonomas',
+                  hint: t('teacher.home.kpiBudgetHint'),
                 },
               ]
             : []),
@@ -120,7 +126,7 @@ export const TeacherHome = () => {
       {sync.syncingStudents ? (
         <AlertBanner tone="info">
           <span className="loading loading-spinner loading-sm" aria-hidden />
-          Sincronizando estudiantes desde Google Classroom…
+          {t('teacher.home.syncingStudents')}
         </AlertBanner>
       ) : null}
       {sync.actionMsg && !sync.syncingStudents ? (

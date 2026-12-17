@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom'
+import { useT } from '../../i18n/LocaleContext'
 import { buildBitacoraNavItems, buildPanelNavItems, type NavItem } from './navItems'
 
 interface AppSidebarProps {
@@ -38,8 +39,9 @@ export const AppSidebar = ({
   mobileNavOpen,
   onNavigate,
 }: AppSidebarProps) => {
-  const panelItems = buildPanelNavItems(roles, classroomDemoNav)
-  const bitacoraItems = buildBitacoraNavItems(roles)
+  const t = useT()
+  const panelItems = buildPanelNavItems(roles, classroomDemoNav, t)
+  const bitacoraItems = buildBitacoraNavItems(roles, t)
 
   return (
     <aside
@@ -63,9 +65,9 @@ export const AppSidebar = ({
         </div>
 
         {panelItems.length > 0 ? (
-          <nav aria-label="Paneles">
+          <nav aria-label={t('shell.panelsAria')}>
             <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-base-content/50">
-              Paneles
+              {t('shell.panels')}
             </p>
             <ul className="space-y-0.5">
               {panelItems.map((item) => (
@@ -78,9 +80,9 @@ export const AppSidebar = ({
         ) : null}
 
         {bitacoraItems.length > 0 ? (
-          <nav aria-label="Bitácora de aprobación">
+          <nav aria-label={t('shell.bitacoraAria')}>
             <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-base-content/50">
-              Bitácora de aprobación
+              {t('nav.adminApprovalLog')}
             </p>
             <ul className="space-y-0.5">
               {bitacoraItems.map((item) => (

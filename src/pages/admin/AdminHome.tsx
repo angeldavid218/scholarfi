@@ -8,6 +8,7 @@ import { ExecutiveHero, KpiStrip } from '../../components/ui/executive'
 import { PageSpinner } from '../../components/ui/PageSpinner'
 import { usePagination } from '../../hooks/usePagination'
 import { formatCreditsWithUnit, formatId } from '../../i18n/format'
+import { useT } from '../../i18n/LocaleContext'
 import type { PaginatedMeta, PaginatedPayload } from '../../types'
 
 interface HistorySummary {
@@ -23,6 +24,7 @@ interface HistorySummary {
 
 export const AdminHome = () => {
   const { token } = useAuth()
+  const t = useT()
   const [summary, setSummary] = useState<HistorySummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -45,8 +47,8 @@ export const AdminHome = () => {
   const [assignRole, setAssignRole] = useState<'teacher' | 'student' | 'school_admin'>('teacher')
 
   useEffect(() => {
-    const t = window.setTimeout(() => setDebouncedSearch(searchInput.trim()), 300)
-    return () => window.clearTimeout(t)
+    const timer = window.setTimeout(() => setDebouncedSearch(searchInput.trim()), 300)
+    return () => window.clearTimeout(timer)
   }, [searchInput])
 
   useEffect(() => {
@@ -91,7 +93,7 @@ export const AdminHome = () => {
         firstLoadDone.current = true
       } catch (e) {
         if (!cancelled) {
-          setError(e instanceof ApiError ? getApiErrorMessage(e.body) : 'Error al cargar')
+          setError(e instanceof ApiError ? getApiErrorMessage(e.body) : t('common.loadError'))
         }
       } finally {
         if (!cancelled) {
@@ -104,7 +106,7 @@ export const AdminHome = () => {
     return () => {
       cancelled = true
     }
-  }, [token, page, perPage, debouncedSearch, refreshNonce])
+  }, [token, page, perPage, debouncedSearch, refreshNonce, t])
 
   const bumpRoster = useCallback(() => setRefreshNonce((n) => n + 1), [])
 
@@ -117,13 +119,13 @@ export const AdminHome = () => {
         json: { fullName: fullName.trim(), email: email.trim(), password, role },
         token,
       })
-      setMsg('Usuario creado.')
+      setMsg(t('admin.home.userCreated'))
       setFullName('')
       setEmail('')
       setPassword('')
       bumpRoster()
     } catch (err) {
-      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : 'Error')
+      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : t('common.error'))
     }
   }
 
@@ -133,15 +135,15 @@ export const AdminHome = () => {
     setMsg(null)
     const uid = Number(assignUserId)
     if (!Number.isInteger(uid) || uid <= 0) {
-      setMsg('ID de usuario invalido')
+      setMsg(t('admin.home.invalidUserId'))
       return
     }
     try {
       await api.patch(`/institutions/users/${uid}/role`, { json: { role: assignRole }, token })
-      setMsg(`Rol actualizado para usuario ${uid}.`)
+      setMsg(t('admin.home.roleUpdated', { id: uid }))
       bumpRoster()
     } catch (err) {
-      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : 'Error')
+      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : t('common.error'))
     }
   }
 
@@ -155,27 +157,31 @@ export const AdminHome = () => {
   return (
     <div className="space-y-6">
       <ExecutiveHero
-        eyebrow="Panel de administracion"
-        title="Control institucional"
-        subtitle="Supervisa decisiones finales, gestiona talento escolar y monitorea el flujo de Credit hacia las cuentas estudiantiles."
+        eyebrow={t('admin.panelEyebrow')}
+        title={t('admin.home.title')}
+        subtitle={t('admin.home.subtitle')}
       />
       <KpiStrip
         items={[
           {
-            label: 'Presupuesto disponible',
+            label: t('admin.home.kpiBudgetAvailable'),
             value: formatCreditsWithUnit(poolRemaining),
-            hint: `De ${formatCreditsWithUnit(poolAllocated)} asignados por ScholarFi`,
+            hint: t('admin.home.kpiBudgetHint', { allocated: formatCreditsWithUnit(poolAllocated) }),
           },
-          { label: 'Cola aprobacion', value: 'Ver modulo', hint: 'Seccion dedicada en sidebar' },
           {
-            label: 'Movimientos',
+            label: t('admin.home.kpiApprovalQueue'),
+            value: t('admin.home.kpiApprovalQueueValue'),
+            hint: t('admin.home.kpiApprovalQueueHint'),
+          },
+          {
+            label: t('admin.home.kpiMovements'),
             value: formatId(txCount),
-            hint: 'Transacciones en la bitácora de aprobación',
+            hint: t('admin.home.kpiMovementsHint'),
           },
           {
-            label: 'Créditos acumulados',
+            label: t('admin.home.kpiCreditsAccumulated'),
             value: formatCreditsWithUnit(creditsTotal),
-            hint: 'Total de Credit publicado en la institución',
+            hint: t('admin.home.kpiCreditsHint'),
           },
         ]}
       />

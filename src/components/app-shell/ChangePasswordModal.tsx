@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ApiError, getApiErrorMessage } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
+import { useT } from '../../i18n/LocaleContext'
 import { AlertBanner } from '../ui/AlertBanner'
 import { FormField } from '../ui/FormField'
 import { LoadingButton } from '../ui/LoadingButton'
@@ -13,6 +14,7 @@ interface ChangePasswordModalProps {
 
 export const ChangePasswordModal = ({ open, onClose }: ChangePasswordModalProps) => {
   const { changePassword } = useAuth()
+  const t = useT()
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [passwordConfirmation, setPasswordConfirmation] = useState('')
@@ -39,32 +41,32 @@ export const ChangePasswordModal = ({ open, onClose }: ChangePasswordModalProps)
     setError(null)
     setSuccess(null)
     if (newPassword !== passwordConfirmation) {
-      setError('La confirmacion no coincide')
+      setError(t('shell.passwordMismatch'))
       return
     }
     setSubmitting(true)
     try {
       await changePassword(currentPassword, newPassword, passwordConfirmation)
-      setSuccess('Contrasena actualizada')
+      setSuccess(t('shell.passwordUpdated'))
       setCurrentPassword('')
       setNewPassword('')
       setPasswordConfirmation('')
     } catch (err) {
-      setError(err instanceof ApiError ? getApiErrorMessage(err.body) : 'No se pudo cambiar la contrasena')
+      setError(
+        err instanceof ApiError ? getApiErrorMessage(err.body) : t('shell.passwordChangeFailed')
+      )
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <Modal open={open} onClose={handleClose} closeDisabled={submitting} title="Cambiar contraseña">
-      <p className="text-sm text-base-content/70">
-        Usa tu contraseña actual y elige una nueva de al menos 8 caracteres.
-      </p>
+    <Modal open={open} onClose={handleClose} closeDisabled={submitting} title={t('shell.passwordModalTitle')}>
+      <p className="text-sm text-base-content/70">{t('shell.passwordModalHint')}</p>
       {error ? <AlertBanner tone="error" className="mt-4">{error}</AlertBanner> : null}
       {success ? <AlertBanner tone="success" className="mt-4">{success}</AlertBanner> : null}
       <form className="mt-4 flex flex-col gap-3" onSubmit={(e) => void onSubmit(e)}>
-        <FormField label="Contraseña actual">
+        <FormField label={t('shell.currentPassword')}>
           <input
             type="password"
             autoComplete="current-password"
@@ -74,7 +76,7 @@ export const ChangePasswordModal = ({ open, onClose }: ChangePasswordModalProps)
             required
           />
         </FormField>
-        <FormField label="Nueva contraseña">
+        <FormField label={t('shell.newPassword')}>
           <input
             type="password"
             autoComplete="new-password"
@@ -86,7 +88,7 @@ export const ChangePasswordModal = ({ open, onClose }: ChangePasswordModalProps)
             required
           />
         </FormField>
-        <FormField label="Confirmar contraseña">
+        <FormField label={t('shell.confirmPassword')}>
           <input
             type="password"
             autoComplete="new-password"
@@ -100,10 +102,15 @@ export const ChangePasswordModal = ({ open, onClose }: ChangePasswordModalProps)
         </FormField>
         <div className="modal-action">
           <button type="button" className="btn btn-ghost" onClick={handleClose} disabled={submitting}>
-            Cerrar
+            {t('common.close')}
           </button>
-          <LoadingButton type="submit" className="btn btn-primary" loading={submitting} loadingLabel="Guardando…">
-            Guardar
+          <LoadingButton
+            type="submit"
+            className="btn btn-primary"
+            loading={submitting}
+            loadingLabel={t('common.saving')}
+          >
+            {t('common.save')}
           </LoadingButton>
         </div>
       </form>

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError, getApiErrorMessage } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
+import { getGradeProgressCategoryLabel } from '../../i18n'
+import { useLocale, useT } from '../../i18n/LocaleContext'
 import { AlertBanner } from '../ui/AlertBanner'
 import { EmptyState, KpiStrip, SectionCard } from '../ui/executive'
 import { PageSpinner } from '../ui/PageSpinner'
@@ -32,30 +34,15 @@ type GradeProgressResponse = {
   students: GradeProgressRow[]
 }
 
-const CATEGORY_LABEL: Record<string, string> = {
-  improving: 'Mejorando',
-  maintaining: 'Mantiene',
-  insufficient_data: 'Datos insuficientes',
-  none: 'Sin tendencia',
-}
-
-function formatAvg(value: number | null): string {
-  if (value === null || value === undefined) return '—'
+function formatAvg(value: number | null, emDash: string): string {
+  if (value === null || value === undefined) return emDash
   return `${value.toFixed(1)}%`
 }
 
-function formatDelta(value: number | null): string {
-  if (value === null || value === undefined) return '—'
+function formatDelta(value: number | null, emDash: string): string {
+  if (value === null || value === undefined) return emDash
   const sign = value > 0 ? '+' : ''
   return `${sign}${value.toFixed(1)}`
-}
-
-function diplomaLabel(status: string | null): string {
-  if (!status) return '—'
-  if (status === 'confirmed') return 'Emitido'
-  if (status === 'pending' || status === 'processing') return 'En cola'
-  if (status === 'failed') return 'Fallido'
-  return status
 }
 
 /**
@@ -63,10 +50,22 @@ function diplomaLabel(status: string | null): string {
  */
 export function GradeProgressTable() {
   const { token } = useAuth()
+  const t = useT()
+  const { locale } = useLocale()
   const [rows, setRows] = useState<GradeProgressRow[]>([])
   const [summary, setSummary] = useState<GradeProgressSummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  const emDash = t('gradeProgress.emDash')
+
+  const diplomaLabel = (status: string | null): string => {
+    if (!status) return emDash
+    if (status === 'confirmed') return t('shared.diplomaIssued')
+    if (status === 'pending' || status === 'processing') return t('shared.diplomaQueued')
+    if (status === 'failed') return t('shared.diplomaFailed')
+    return status
+  }
 
   const load = useCallback(async () => {
     if (!token) return
@@ -89,11 +88,11 @@ export function GradeProgressTable() {
     } catch (e) {
       setRows([])
       setSummary(null)
-      setError(e instanceof ApiError ? getApiErrorMessage(e.body) : 'Error al cargar progreso')
+      setError(e instanceof ApiError ? getApiErrorMessage(e.body) : t('gradeProgress.errLoad'))
     } finally {
       setLoading(false)
     }
-  }, [token])
+  }, [token, t])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -107,41 +106,38 @@ export function GradeProgressTable() {
       {summary ? (
         <KpiStrip
           items={[
-            { label: 'Mejorando', value: summary.improving },
-            { label: 'Mantiene', value: summary.maintaining },
-            { label: 'Datos insuficientes', value: summary.insufficientData },
+            { label: t('gradeProgress.kpiImproving'), value: summary.improving },
+            { label: t('gradeProgress.kpiMaintaining'), value: summary.maintaining },
+            { label: t('gradeProgress.kpiInsufficientData'), value: summary.insufficientData },
             {
-              label: 'Δ promedio',
-              value: formatDelta(summary.avgDelta),
-              hint: 'Puntos porcentuales',
+              label: t('gradeProgress.kpiAvgDelta'),
+              value: formatDelta(summary.avgDelta, emDash),
+              hint: t('gradeProgress.kpiAvgDeltaHint'),
             },
-            { label: 'Total', value: summary.total },
+            { label: t('gradeProgress.kpiTotal'), value: summary.total },
           ]}
         />
       ) : null}
 
       <SectionCard
-        title="Progreso por estudiante"
-        subtitle="Comparación de la primera vs segunda mitad de calificaciones sincronizadas (normalizadas). Los estudiantes en Mejorando son elegibles para el NFT Progreso Académico."
+        title={t('gradeProgress.cardTitle')}
+        subtitle={t('gradeProgress.cardSubtitle')}
       >
         {error ? <AlertBanner tone="error">{error}</AlertBanner> : null}
         {rows.length === 0 ? (
-          <EmptyState
-            title="Aún no hay análisis de progreso."
-            
-          />
+          <EmptyState title={t('gradeProgress.emptyTitle')} />
         ) : (
           <div className="overflow-x-auto">
             <table className="table table-sm">
               <thead>
                 <tr>
-                  <th>Estudiante</th>
-                  <th>Categoría</th>
-                  <th className="text-right">Notas</th>
-                  <th className="text-right">Inicio</th>
-                  <th className="text-right">Reciente</th>
-                  <th className="text-right">Δ</th>
-                  <th>NFT Progreso</th>
+                  <th>{t('gradeProgress.colStudent')}</th>
+                  <th>{t('gradeProgress.colCategory')}</th>
+                  <th className="text-right">{t('gradeProgress.colGrades')}</th>
+                  <th className="text-right">{t('gradeProgress.colEarly')}</th>
+                  <th className="text-right">{t('gradeProgress.colRecent')}</th>
+                  <th className="text-right">{t('gradeProgress.colDelta')}</th>
+                  <th>{t('gradeProgress.colNftProgress')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -159,13 +155,13 @@ export function GradeProgressTable() {
                               : 'badge-ghost',
                         ].join(' ')}
                       >
-                        {CATEGORY_LABEL[row.category] ?? row.category}
+                        {getGradeProgressCategoryLabel(row.category, locale)}
                       </span>
                     </td>
                     <td className="text-right tabular-nums">{row.gradedCount}</td>
-                    <td className="text-right tabular-nums">{formatAvg(row.earlyAvg)}</td>
-                    <td className="text-right tabular-nums">{formatAvg(row.lateAvg)}</td>
-                    <td className="text-right tabular-nums">{formatDelta(row.delta)}</td>
+                    <td className="text-right tabular-nums">{formatAvg(row.earlyAvg, emDash)}</td>
+                    <td className="text-right tabular-nums">{formatAvg(row.lateAvg, emDash)}</td>
+                    <td className="text-right tabular-nums">{formatDelta(row.delta, emDash)}</td>
                     <td>{diplomaLabel(row.diplomaStatus)}</td>
                   </tr>
                 ))}

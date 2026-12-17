@@ -1,5 +1,6 @@
 import { useEffect, useRef, type FormEvent, type ReactNode } from 'react'
 import { HiXMark } from 'react-icons/hi2'
+import { useT } from '../../i18n/LocaleContext'
 import { FormField } from '../ui/FormField'
 import { Modal } from '../ui/Modal'
 
@@ -24,26 +25,28 @@ export const RejectReasonModal = ({
   onReasonChange,
   onClose,
   onSubmit,
-  reasonLabel = 'Razon',
+  reasonLabel,
   placeholder,
   required = true,
   minLength = 2,
   maxLength,
 }: RejectReasonModalProps) => {
+  const t = useT()
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const resolvedReasonLabel = reasonLabel ?? t('shared.rejectReasonLabel')
 
   useEffect(() => {
     if (!open) return
-    const t = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       inputRef.current?.focus({ preventScroll: true })
     }, 0)
-    return () => window.clearTimeout(t)
+    return () => window.clearTimeout(timer)
   }, [open])
 
   return (
     <Modal open={open} onClose={onClose} title={title}>
       <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-        <FormField label={reasonLabel}>
+        <FormField label={resolvedReasonLabel}>
           <textarea
             ref={inputRef}
             value={reason}
@@ -58,11 +61,11 @@ export const RejectReasonModal = ({
         </FormField>
         <div className="modal-action mt-0 flex flex-wrap justify-end gap-2">
           <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Cancelar
+            {t('shared.rejectCancel')}
           </button>
           <button type="submit" className="btn btn-error gap-1">
             <HiXMark className="h-4 w-4" aria-hidden />
-            Confirmar rechazo
+            {t('shared.rejectConfirm')}
           </button>
         </div>
       </form>

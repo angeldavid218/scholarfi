@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { HiInbox } from 'react-icons/hi2'
+import { useT } from '../../i18n/LocaleContext'
 
 interface ExecutiveHeroProps {
   eyebrow?: string
@@ -58,8 +59,9 @@ export const ExecutiveHero = ({
 }
 
 export const KpiStrip = ({ items }: KpiStripProps) => {
+  const t = useT()
   return (
-    <section className="sf-kpi-strip" aria-label="Indicadores clave">
+    <section className="sf-kpi-strip" aria-label={t('common.kpiAria')}>
       {items.map((item) => (
         <article key={item.label} className="sf-kpi-item">
           <p className="sf-kpi-label">{item.label}</p>

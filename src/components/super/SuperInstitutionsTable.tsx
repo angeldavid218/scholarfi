@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { HiArrowPath, HiBuildingOffice2 } from 'react-icons/hi2'
-import { INSTITUTION_CRYPTO_WALLETS_LABELS, INSTITUTION_STATUS_LABELS } from '../../i18n/es'
+import { getCryptoWalletsLabel, getInstitutionStatusLabel } from '../../i18n'
 import { formatId } from '../../i18n/format'
+import { useLocale, useT } from '../../i18n/LocaleContext'
 import { EmptyState, SectionCard } from '../ui/executive'
 import { StatusBadge } from '../ui/StatusBadge'
 import { TableShell } from '../ui/TableShell'
@@ -22,6 +23,8 @@ export const SuperInstitutionsTable = ({
   onToggleWallets,
   onSaveNftBaseImage,
 }: SuperInstitutionsTableProps) => {
+  const t = useT()
+  const { locale } = useLocale()
   const [draftUrls, setDraftUrls] = useState<Record<number, string>>({})
   const [savingId, setSavingId] = useState<number | null>(null)
 
@@ -45,32 +48,35 @@ export const SuperInstitutionsTable = ({
 
   return (
     <SectionCard
-      title="Instituciones"
-      subtitle="Visibilidad ejecutiva del estado operativo por sede."
+      title={t('super.institutionsTable.title')}
+      subtitle={t('super.institutionsTable.subtitle')}
       actions={
         <button type="button" className="btn btn-outline btn-sm gap-1" onClick={onRefresh}>
           <HiArrowPath className="h-4 w-4" aria-hidden />
-          Actualizar
+          {t('super.institutionsTable.refresh')}
         </button>
       }
       titleIcon={<HiBuildingOffice2 aria-hidden />}
     >
       {loading ? (
         <div className="flex min-h-16 items-center">
-          <span className="loading loading-spinner loading-sm" aria-label="Cargando" />
+          <span className="loading loading-spinner loading-sm" aria-label={t('super.institutionsTable.loading')} />
         </div>
       ) : institutions.length === 0 ? (
-        <EmptyState title="Sin instituciones." detail="Crea una institucion para comenzar el despliegue." />
+        <EmptyState
+          title={t('super.institutionsTable.emptyTitle')}
+          detail={t('super.institutionsTable.emptyDetail')}
+        />
       ) : (
         <TableShell compact>
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Nombre</th>
-              <th>Codigo</th>
-              <th>Estado</th>
-              <th>Wallets</th>
-              <th>NFT base image URL</th>
+              <th>{t('super.institutionsTable.colId')}</th>
+              <th>{t('super.institutionsTable.colName')}</th>
+              <th>{t('super.institutionsTable.colCode')}</th>
+              <th>{t('super.institutionsTable.colStatus')}</th>
+              <th>{t('super.institutionsTable.colWallets')}</th>
+              <th>{t('super.institutionsTable.colNftUrl')}</th>
               <th></th>
             </tr>
           </thead>
@@ -82,14 +88,12 @@ export const SuperInstitutionsTable = ({
                 <td>{institution.code}</td>
                 <td>
                   <StatusBadge tone={institution.status === 'active' ? 'success' : 'neutral'}>
-                    {INSTITUTION_STATUS_LABELS[institution.status] ?? institution.status}
+                    {getInstitutionStatusLabel(institution.status, locale)}
                   </StatusBadge>
                 </td>
                 <td>
                   <StatusBadge tone={institution.cryptoWalletsEnabled ? 'success' : 'neutral'}>
-                    {institution.cryptoWalletsEnabled
-                      ? INSTITUTION_CRYPTO_WALLETS_LABELS.enabled
-                      : INSTITUTION_CRYPTO_WALLETS_LABELS.disabled}
+                    {getCryptoWalletsLabel(institution.cryptoWalletsEnabled, locale)}
                   </StatusBadge>
                 </td>
                 <td className="min-w-64">
@@ -97,12 +101,12 @@ export const SuperInstitutionsTable = ({
                     <input
                       type="url"
                       className="input input-bordered input-xs w-full"
-                      placeholder="https://…/school-brand.png"
+                      placeholder={t('super.institutionsTable.nftPlaceholder')}
                       value={draftFor(institution)}
                       onChange={(e) =>
                         setDraftUrls((prev) => ({ ...prev, [institution.id]: e.target.value }))
                       }
-                      aria-label={`NFT base image URL para ${institution.name}`}
+                      aria-label={t('super.institutionsTable.nftAria', { name: institution.name })}
                     />
                     <div className="flex gap-1">
                       <button
@@ -111,7 +115,9 @@ export const SuperInstitutionsTable = ({
                         disabled={savingId === institution.id}
                         onClick={() => void saveUrl(institution)}
                       >
-                        {savingId === institution.id ? 'Guardando…' : 'Guardar arte'}
+                        {savingId === institution.id
+                          ? t('super.institutionsTable.saving')
+                          : t('super.institutionsTable.saveArt')}
                       </button>
                       <button
                         type="button"
@@ -122,7 +128,7 @@ export const SuperInstitutionsTable = ({
                           void onSaveNftBaseImage(institution.id, null)
                         }}
                       >
-                        Limpiar
+                        {t('super.institutionsTable.clear')}
                       </button>
                     </div>
                   </div>
@@ -133,7 +139,9 @@ export const SuperInstitutionsTable = ({
                     className={`btn btn-xs ${institution.cryptoWalletsEnabled ? 'btn-neutral' : 'btn-primary'}`}
                     onClick={() => onToggleWallets(institution.id, institution.cryptoWalletsEnabled)}
                   >
-                    {institution.cryptoWalletsEnabled ? 'Deshabilitar wallets' : 'Habilitar wallets'}
+                    {institution.cryptoWalletsEnabled
+                      ? t('super.institutionsTable.disableWallets')
+                      : t('super.institutionsTable.enableWallets')}
                   </button>
                 </td>
               </tr>

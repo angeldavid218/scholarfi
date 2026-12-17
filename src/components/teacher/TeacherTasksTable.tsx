@@ -1,7 +1,9 @@
 import { HiClipboardDocumentList, HiLockClosed, HiUserGroup } from 'react-icons/hi2'
 import { Link } from 'react-router-dom'
-import { TASK_STATUS_LABELS } from '../../i18n/es'
+import { getTaskStatusLabel } from '../../i18n'
 import { formatId } from '../../i18n/format'
+import { useLocale, useT } from '../../i18n/LocaleContext'
+import { intlLocaleFor, type Locale } from '../../i18n/locale'
 import type { PaginatedMeta } from '../../types'
 import { EmptyState, SectionCard } from '../ui/executive'
 import { LoadingButton } from '../ui/LoadingButton'
@@ -29,16 +31,20 @@ export interface TeacherTaskRow {
   } | null
 }
 
-const formatTaskDueLine = (dueAt: string | null): string | null => {
+const formatTaskDueLine = (
+  dueAt: string | null,
+  locale: Locale,
+  dueTemplate: (params: { date: string }) => string
+): string | null => {
   if (!dueAt) return null
   const due = new Date(dueAt)
   if (Number.isNaN(due.getTime())) return null
-  const formatted = new Intl.DateTimeFormat('es-MX', {
+  const formatted = new Intl.DateTimeFormat(intlLocaleFor(locale), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   }).format(due)
-  return `Vence: ${formatted}`
+  return dueTemplate({ date: formatted })
 }
 
 interface TeacherTasksTableProps {
@@ -68,39 +74,42 @@ export const TeacherTasksTable = ({
   onSyncStudents,
   onCloseTask,
 }: TeacherTasksTableProps) => {
+  const t = useT()
+  const { locale } = useLocale()
+
   return (
     <SectionCard
-      title="Mis tareas"
-      subtitle="Portafolio de actividades importadas desde Google Classroom."
+      title={t('teacher.tasksTable.title')}
+      subtitle={t('teacher.tasksTable.subtitle')}
       titleIcon={<HiClipboardDocumentList aria-hidden />}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <span className="badge badge-ghost badge-sm">
-            {formatId(tasksMeta?.total ?? tasks.length)} registros
+            {t('teacher.tasksTable.records', { count: formatId(tasksMeta?.total ?? tasks.length) })}
           </span>
           <Link to="/teacher/integraciones" className="btn btn-outline btn-sm">
-            Importar de Classroom
+            {t('teacher.tasksTable.importClassroom')}
           </Link>
           <LoadingButton
             className="btn btn-outline btn-sm gap-1"
             disabled={busy}
             loading={syncingStudents}
-            loadingLabel="Sincronizando…"
+            loadingLabel={t('teacher.tasksTable.syncing')}
             onClick={onSyncStudents}
           >
             <HiUserGroup className="h-4 w-4" aria-hidden />
-            Sincronizar estudiantes
+            {t('teacher.tasksTable.syncStudents')}
           </LoadingButton>
         </div>
       }
     >
       {(tasksMeta?.total ?? 0) === 0 ? (
         <EmptyState
-          title="Aun no tienes tareas importadas."
+          title={t('teacher.tasksTable.emptyTitle')}
           detail={
             classroomDemo
-              ? 'Importa las tareas de demo en Integraciones (Matematicas 3A, las 2 actividades).'
-              : 'Conecta Google Classroom e importa tareas para iniciar el ciclo de recompensas.'
+              ? t('teacher.tasksTable.emptyDetailDemo')
+              : t('teacher.tasksTable.emptyDetail')
           }
         />
       ) : (
@@ -108,45 +117,47 @@ export const TeacherTasksTable = ({
           <TableShell compact>
             <thead>
               <tr>
-                <th>ID</th>
-                <th>Titulo</th>
-                <th>Origen</th>
-                <th>Estado</th>
+                <th>{t('teacher.tasksTable.colId')}</th>
+                <th>{t('teacher.tasksTable.colTitle')}</th>
+                <th>{t('teacher.tasksTable.colSource')}</th>
+                <th>{t('teacher.tasksTable.colStatus')}</th>
                 <th />
               </tr>
             </thead>
             <tbody>
-              {tasks.map((t) => {
-                const dueLine = formatTaskDueLine(t.dueAt)
+              {tasks.map((task) => {
+                const dueLine = formatTaskDueLine(task.dueAt, locale, (params) =>
+                  t('teacher.tasksTable.dueLine', params)
+                )
                 return (
-                  <tr key={t.id}>
-                    <th>{formatId(t.id)}</th>
+                  <tr key={task.id}>
+                    <th>{formatId(task.id)}</th>
                     <td>
-                      <div>{t.title}</div>
+                      <div>{task.title}</div>
                       {dueLine ? <div className="text-xs text-base-content/60">{dueLine}</div> : null}
                     </td>
                     <td>
-                      {t.externalSource === 'google_classroom' ? (
-                        <StatusBadge tone="info">Classroom</StatusBadge>
+                      {task.externalSource === 'google_classroom' ? (
+                        <StatusBadge tone="info">{t('teacher.tasksTable.sourceClassroom')}</StatusBadge>
                       ) : (
-                        <StatusBadge tone="ghost">Manual</StatusBadge>
+                        <StatusBadge tone="ghost">{t('teacher.tasksTable.sourceManual')}</StatusBadge>
                       )}
                     </td>
                     <td>
-                      <StatusBadge tone={taskStatusTone(t.status)}>
-                        {TASK_STATUS_LABELS[t.status as keyof typeof TASK_STATUS_LABELS] ?? t.status}
+                      <StatusBadge tone={taskStatusTone(task.status)}>
+                        {getTaskStatusLabel(task.status, locale)}
                       </StatusBadge>
                     </td>
                     <td className="flex flex-wrap gap-1">
-                      {t.status === 'active' ? (
+                      {task.status === 'active' ? (
                         <button
                           type="button"
                           className="btn btn-outline btn-sm gap-1"
                           disabled={busy}
-                          onClick={() => onCloseTask(t.id)}
+                          onClick={() => onCloseTask(task.id)}
                         >
                           <HiLockClosed className="h-4 w-4" aria-hidden />
-                          Cerrar
+                          {t('teacher.tasksTable.close')}
                         </button>
                       ) : (
                         '—'

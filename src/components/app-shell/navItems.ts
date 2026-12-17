@@ -20,50 +20,56 @@ export interface NavItem {
   Icon: IconType
 }
 
-export const buildPanelNavItems = (roles: string[], classroomDemoNav: boolean): NavItem[] => {
+type Translate = (key: string) => string
+
+export const buildPanelNavItems = (
+  roles: string[],
+  classroomDemoNav: boolean,
+  t: Translate
+): NavItem[] => {
   return [
     ...(roles.includes('student')
       ? ([
-          { to: '/student', end: true, label: 'Resumen', Icon: HiAcademicCap },
-          { to: '/student/ranking', label: 'Ranking', Icon: HiTrophy },
+          { to: '/student', end: true, label: t('nav.studentSummary'), Icon: HiAcademicCap },
+          { to: '/student/ranking', label: t('nav.studentRanking'), Icon: HiTrophy },
         ] as NavItem[])
       : []),
     ...(roles.includes('teacher')
       ? ([
-          { to: '/teacher', end: true, label: 'Docente', Icon: HiClipboardDocumentList },
-          { to: '/teacher/clases', label: 'Mis clases', Icon: HiUserGroup },
+          { to: '/teacher', end: true, label: t('nav.teacherHome'), Icon: HiClipboardDocumentList },
+          { to: '/teacher/clases', label: t('nav.teacherClasses'), Icon: HiUserGroup },
           {
             to: '/teacher/integraciones',
-            label: classroomDemoNav ? 'Classroom (demo)' : 'Google Classroom',
+            label: classroomDemoNav ? t('nav.teacherClassroomDemo') : t('nav.teacherClassroom'),
             Icon: HiLink,
           },
-          { to: '/teacher/progreso', label: 'Progreso', Icon: HiChartBar },
+          { to: '/teacher/progreso', label: t('nav.teacherProgress'), Icon: HiChartBar },
         ] as NavItem[])
       : []),
     ...(roles.includes('school_admin')
       ? ([
-          { to: '/admin', end: true, label: 'Admin escolar', Icon: HiBuildingOffice2 },
-          { to: '/admin/presupuesto-docentes', label: 'Presupuesto docentes', Icon: HiBanknotes },
-          { to: '/admin/recompensas-internas', label: 'Recompensas internas', Icon: HiGift },
-          { to: '/admin/diploma', label: 'Reconocimiento académico', Icon: HiAcademicCap },
-          { to: '/admin/progreso', label: 'Progreso', Icon: HiChartBar },
+          { to: '/admin', end: true, label: t('nav.adminHome'), Icon: HiBuildingOffice2 },
+          { to: '/admin/presupuesto-docentes', label: t('nav.adminTeacherBudget'), Icon: HiBanknotes },
+          { to: '/admin/recompensas-internas', label: t('nav.adminInternalRewards'), Icon: HiGift },
+          { to: '/admin/diploma', label: t('nav.adminDiploma'), Icon: HiAcademicCap },
+          { to: '/admin/progreso', label: t('nav.adminProgress'), Icon: HiChartBar },
         ] as NavItem[])
       : []),
     ...(roles.includes('ngo_admin')
-      ? ([{ to: '/ngo', end: true, label: 'Dashboard ONG', Icon: HiGlobeAlt }] as NavItem[])
+      ? ([{ to: '/ngo', end: true, label: t('nav.ngoDashboard'), Icon: HiGlobeAlt }] as NavItem[])
       : []),
     ...(roles.includes('super_admin')
-      ? ([{ to: '/super', label: 'Super admin', Icon: HiGlobeAlt }] as NavItem[])
+      ? ([{ to: '/super', label: t('nav.superAdmin'), Icon: HiGlobeAlt }] as NavItem[])
       : []),
   ]
 }
 
-export const buildBitacoraNavItems = (roles: string[]): NavItem[] => {
+export const buildBitacoraNavItems = (roles: string[], t: Translate): NavItem[] => {
   if (!roles.includes('school_admin')) return []
   return [
     {
       to: '/admin/bitacora-aprobacion',
-      label: 'Bitácora de aprobación',
+      label: t('nav.adminApprovalLog'),
       Icon: HiDocumentText,
     },
   ]

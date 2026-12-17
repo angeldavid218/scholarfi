@@ -1,7 +1,8 @@
 import { type ChangeEvent, type FormEvent } from 'react'
 import { HiArrowUpTray, HiUserGroup } from 'react-icons/hi2'
+import { getGroupImportFieldLabel } from '../../i18n'
+import { useLocale, useT } from '../../i18n/LocaleContext'
 import {
-  GROUP_IMPORT_FIELD_LABELS,
   GROUP_IMPORT_FIELDS,
   type GroupImportColumnMapping,
   type GroupImportField,
@@ -34,13 +35,6 @@ export interface ImportSummary {
 }
 
 const PREVIEW_SAMPLE_ROWS = 20
-
-const ROW_STATUS_LABEL: Record<ImportRowResult['status'], string> = {
-  created: 'Nuevo',
-  updated: 'Existente',
-  skipped: 'Omitido',
-  error: 'Error',
-}
 
 const isFieldRequired = (field: GroupImportField): boolean =>
   field === 'student_email' || field === 'registration_number'
@@ -83,20 +77,21 @@ export const GroupCsvImportPanel = ({
   onImport,
   onClosePreview,
 }: GroupCsvImportPanelProps) => {
+  const t = useT()
+  const { locale } = useLocale()
+  const rowStatusLabel = (status: ImportRowResult['status']) => t(`csvImport.rowStatus.${status}`)
+
   return (
     <>
       <SectionCard
-        title="Importar clases (CSV)"
-        subtitle="Sube tu archivo y elige qué columnas corresponden a cada campo. Las columnas extra se ignoran."
+        title={t('csvImport.panel.title')}
+        subtitle={t('csvImport.panel.subtitle')}
         titleIcon={<HiArrowUpTray aria-hidden />}
       >
         <form className="mt-2 grid max-w-3xl gap-4" onSubmit={(e) => onImport(e)}>
-          <p className="text-sm text-base-content/70">
-            Puedes usar exportaciones de Excel, Classroom o tu sistema escolar. Solo necesitas mapear al
-            menos <strong>correo</strong> y <strong>materia</strong> (o nombre de clase).
-          </p>
+          <p className="text-sm text-base-content/70">{t('csvImport.panel.intro')}</p>
           <button type="button" className="btn btn-ghost btn-sm w-fit" onClick={onDownloadTemplate}>
-            Descargar plantilla CSV
+            {t('csvImport.panel.btnDownloadTemplate')}
           </button>
           <input
             type="file"
@@ -109,9 +104,9 @@ export const GroupCsvImportPanel = ({
           {csvHeaders.length > 0 ? (
             <div className="space-y-3 rounded-box border border-base-300 bg-base-200/40 p-4">
               <div>
-                <p className="text-sm font-medium">Asignación de columnas</p>
+                <p className="text-sm font-medium">{t('csvImport.panel.columnMappingTitle')}</p>
                 <p className="mt-1 text-sm text-base-content/70">
-                  Columnas detectadas en tu archivo: {csvHeaders.join(', ')}
+                  {t('csvImport.panel.columnsDetected')} {csvHeaders.join(', ')}
                 </p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -120,13 +115,13 @@ export const GroupCsvImportPanel = ({
                     key={field}
                     label={
                       <>
-                        {GROUP_IMPORT_FIELD_LABELS[field]}
+                        {getGroupImportFieldLabel(field, locale)}
                         {isFieldRequired(field) ? (
-                          <span className="ml-1 text-error">*</span>
+                          <span className="ml-1 text-error">{t('csvImport.panel.requiredMark')}</span>
                         ) : isFieldConditionallyRequired(field) ? (
-                          <span className="ml-1 text-base-content/50">(una de dos)</span>
+                          <span className="ml-1 text-base-content/50">{t('csvImport.panel.oneOfTwo')}</span>
                         ) : (
-                          <span className="ml-1 text-base-content/50">(opcional)</span>
+                          <span className="ml-1 text-base-content/50">{t('csvImport.panel.optional')}</span>
                         )}
                       </>
                     }
@@ -136,7 +131,7 @@ export const GroupCsvImportPanel = ({
                       value={columnMapping[field] ?? ''}
                       onChange={(e) => onMappingChange(field, e.target.value)}
                     >
-                      <option value="">— No importar —</option>
+                      <option value="">{t('csvImport.panel.doNotImport')}</option>
                       {csvHeaders.map((header) => (
                         <option key={`${field}-${header}`} value={header}>
                           {header}
@@ -149,9 +144,7 @@ export const GroupCsvImportPanel = ({
               {mappingError ? (
                 <AlertBanner tone="warning">{mappingError}</AlertBanner>
               ) : (
-                <p className="text-sm text-success">
-                  Asignación válida. Puedes continuar con la vista previa.
-                </p>
+                <p className="text-sm text-success">{t('csvImport.panel.mappingValid')}</p>
               )}
             </div>
           ) : null}
@@ -161,19 +154,19 @@ export const GroupCsvImportPanel = ({
               className="btn btn-outline gap-1"
               disabled={!canImport || importingAction !== null}
               loading={importingAction === 'preview'}
-              loadingLabel="Generando vista previa…"
+              loadingLabel={t('csvImport.panel.previewLoading')}
               onClick={onPreview}
             >
-              Vista previa
+              {t('csvImport.panel.btnPreview')}
             </LoadingButton>
             <LoadingButton
               type="submit"
               className="btn btn-primary gap-1"
               disabled={!canImport || importingAction !== null}
               loading={importingAction === 'import'}
-              loadingLabel="Importando…"
+              loadingLabel={t('csvImport.panel.importLoading')}
             >
-              Importar
+              {t('csvImport.panel.btnImport')}
             </LoadingButton>
           </div>
           {importMsg && !previewOpen ? (
@@ -187,9 +180,9 @@ export const GroupCsvImportPanel = ({
             <TableShell compact>
               <thead>
                 <tr>
-                  <th>Fila</th>
-                  <th>Campo</th>
-                  <th>Error</th>
+                  <th>{t('csvImport.panel.colRow')}</th>
+                  <th>{t('csvImport.panel.colField')}</th>
+                  <th>{t('csvImport.panel.colError')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -209,35 +202,32 @@ export const GroupCsvImportPanel = ({
       <Modal
         open={previewOpen && importSummary !== null}
         onClose={onClosePreview}
-        title="Vista previa de importación"
+        title={t('csvImport.panel.previewModalTitle')}
         size="4xl"
       >
         {importSummary ? (
           <div className="space-y-4">
-            <p className="text-sm text-base-content/70">
-              Revisa el resumen antes de confirmar. No se guardará nada hasta que pulses{' '}
-              <strong>Confirmar importación</strong>.
-            </p>
+            <p className="text-sm text-base-content/70">{t('csvImport.panel.previewIntro')}</p>
             <KpiStrip
               items={[
-                { label: 'Estudiantes nuevos', value: importSummary.studentsCreated },
-                { label: 'Clases nuevas', value: importSummary.groupsCreated },
-                { label: 'Materias nuevas', value: importSummary.subjectsCreated },
-                { label: 'Inscripciones', value: importSummary.enrollmentsUpserted },
+                { label: t('csvImport.panel.kpiNewStudents'), value: importSummary.studentsCreated },
+                { label: t('csvImport.panel.kpiNewClasses'), value: importSummary.groupsCreated },
+                { label: t('csvImport.panel.kpiNewSubjects'), value: importSummary.subjectsCreated },
+                { label: t('csvImport.panel.kpiEnrollments'), value: importSummary.enrollmentsUpserted },
               ]}
             />
             {importSummary.errors.length > 0 ? (
               <div className="space-y-2">
                 <p className="text-sm font-medium text-warning">
-                  {importSummary.errors.length} fila(s) con error — revisa antes de importar.
+                  {t('csvImport.panel.errorRowsWarning', { count: importSummary.errors.length })}
                 </p>
                 <div className="max-h-48 overflow-x-auto overflow-y-auto rounded-lg border border-base-300">
                   <table className="table table-zebra table-sm">
                     <thead>
                       <tr>
-                        <th>Fila</th>
-                        <th>Campo</th>
-                        <th>Error</th>
+                        <th>{t('csvImport.panel.colRow')}</th>
+                        <th>{t('csvImport.panel.colField')}</th>
+                        <th>{t('csvImport.panel.colError')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -256,20 +246,23 @@ export const GroupCsvImportPanel = ({
             {importSummary.rowResults.length > 0 ? (
               <div className="space-y-2">
                 <p className="text-sm font-medium">
-                  Muestra de filas
+                  {t('csvImport.panel.sampleRows')}
                   {importSummary.rowResults.length > PREVIEW_SAMPLE_ROWS
-                    ? ` (primeras ${PREVIEW_SAMPLE_ROWS} de ${importSummary.rowResults.length})`
-                    : ` (${importSummary.rowResults.length})`}
+                    ? t('csvImport.panel.sampleRowsFirst', {
+                        shown: PREVIEW_SAMPLE_ROWS,
+                        total: importSummary.rowResults.length,
+                      })
+                    : t('csvImport.panel.sampleRowsCount', { count: importSummary.rowResults.length })}
                 </p>
                 <div className="max-h-64 overflow-x-auto overflow-y-auto rounded-lg border border-base-300">
                   <table className="table table-zebra table-sm">
                     <thead>
                       <tr>
-                        <th>Fila</th>
-                        <th>Estudiante</th>
-                        <th>Materia</th>
-                        <th>Sección</th>
-                        <th>Estado</th>
+                        <th>{t('csvImport.panel.colRow')}</th>
+                        <th>{t('csvImport.panel.colStudent')}</th>
+                        <th>{t('csvImport.panel.colSubject')}</th>
+                        <th>{t('csvImport.panel.colSection')}</th>
+                        <th>{t('csvImport.panel.colStatus')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -281,7 +274,7 @@ export const GroupCsvImportPanel = ({
                           <td>{row.section ?? '—'}</td>
                           <td>
                             <span className={row.status === 'error' ? 'text-error' : 'text-base-content/80'}>
-                              {ROW_STATUS_LABEL[row.status]}
+                              {rowStatusLabel(row.status)}
                             </span>
                           </td>
                         </tr>
@@ -298,16 +291,16 @@ export const GroupCsvImportPanel = ({
                 disabled={importingAction !== null}
                 onClick={onClosePreview}
               >
-                Cerrar
+                {t('csvImport.panel.btnClose')}
               </button>
               <LoadingButton
                 className="btn btn-primary gap-1"
                 disabled={importingAction !== null}
                 loading={importingAction === 'import'}
-                loadingLabel="Importando…"
+                loadingLabel={t('csvImport.panel.importLoading')}
                 onClick={() => onImport()}
               >
-                Confirmar importación
+                {t('csvImport.panel.confirmImport')}
               </LoadingButton>
             </div>
           </div>
@@ -331,26 +324,27 @@ interface GroupsListTableProps {
 }
 
 export const GroupsListTable = ({ groups }: GroupsListTableProps) => {
+  const t = useT()
   return (
     <SectionCard
-      title="Clases asignadas"
-      subtitle="Grupos donde eres docente."
+      title={t('csvImport.groupsList.title')}
+      subtitle={t('csvImport.groupsList.subtitle')}
       titleIcon={<HiUserGroup aria-hidden />}
     >
       {groups.length === 0 ? (
         <EmptyState
-          title="Aún no tienes clases."
-          detail="Importa un CSV o pide al administrador que te asigne clases."
+          title={t('csvImport.groupsList.emptyTitle')}
+          detail={t('csvImport.groupsList.emptyDetail')}
         />
       ) : (
         <TableShell compact>
           <thead>
             <tr>
-              <th>Materia</th>
-              <th>Sección</th>
-              <th>Clase</th>
-              <th>Estudiantes</th>
-              <th>Origen</th>
+              <th>{t('csvImport.groupsList.colSubject')}</th>
+              <th>{t('csvImport.groupsList.colSection')}</th>
+              <th>{t('csvImport.groupsList.colClass')}</th>
+              <th>{t('csvImport.groupsList.colStudents')}</th>
+              <th>{t('csvImport.groupsList.colSource')}</th>
             </tr>
           </thead>
           <tbody>

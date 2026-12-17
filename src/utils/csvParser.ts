@@ -1,4 +1,7 @@
 import Papa from 'papaparse'
+import { getActiveLocale } from '../i18n/activeLocale'
+import { getGroupImportFieldLabel, t } from '../i18n'
+import type { Locale } from '../i18n/locale'
 
 export type ParsedCsv = {
   headers: string[]
@@ -24,13 +27,12 @@ export const GROUP_IMPORT_FIELDS: GroupImportField[] = [
   'class_name',
 ]
 
-export const GROUP_IMPORT_FIELD_LABELS: Record<GroupImportField, string> = {
-  student_email: 'Correo del estudiante',
-  student_name: 'Nombre del estudiante',
-  registration_number: 'Matrícula',
-  subject: 'Materia',
-  section: 'Sección / grupo',
-  class_name: 'Nombre de clase',
+export function getGroupImportFieldLabels(
+  locale: Locale = getActiveLocale()
+): Record<GroupImportField, string> {
+  return Object.fromEntries(
+    GROUP_IMPORT_FIELDS.map((field) => [field, getGroupImportFieldLabel(field, locale)])
+  ) as Record<GroupImportField, string>
 }
 
 export const GROUP_IMPORT_REQUIRED_FIELDS: GroupImportField[] = [
@@ -145,43 +147,53 @@ export function applyGroupImportColumnMapping(
   return { headers: activeFields, rows }
 }
 
-export function validateGroupImportColumnMapping(mapping: GroupImportColumnMapping): string | null {
+export function validateGroupImportColumnMapping(
+  mapping: GroupImportColumnMapping,
+  locale: Locale = getActiveLocale()
+): string | null {
   if (!mapping.student_email) {
-    return 'Debes asignar la columna de correo del estudiante'
+    return t('csvImport.mappingErrors.emailRequired', undefined, locale)
   }
 
   if (!mapping.registration_number) {
-    return 'Debes asignar la columna de matrícula del estudiante'
+    return t('csvImport.mappingErrors.registrationRequired', undefined, locale)
   }
 
   if (!mapping.subject && !mapping.class_name) {
-    return 'Debes asignar la columna de materia o de nombre de clase'
+    return t('csvImport.mappingErrors.subjectOrClassRequired', undefined, locale)
   }
 
   const assignedColumns = GROUP_IMPORT_FIELDS.map((field) => mapping[field]).filter(Boolean) as string[]
   const duplicates = assignedColumns.filter((column, index) => assignedColumns.indexOf(column) !== index)
   if (duplicates.length > 0) {
-    return `No puedes usar la misma columna para varios campos: ${[...new Set(duplicates)].join(', ')}`
+    return t(
+      'csvImport.mappingErrors.duplicateColumns',
+      { columns: [...new Set(duplicates)].join(', ') },
+      locale
+    )
   }
 
   return null
 }
 
-export function validateGroupImportParsed(parsed: ParsedCsv): string | null {
+export function validateGroupImportParsed(
+  parsed: ParsedCsv,
+  locale: Locale = getActiveLocale()
+): string | null {
   if (parsed.rows.length === 0) {
-    return 'El archivo CSV está vacío o no tiene filas de datos'
+    return t('csvImport.validationErrors.emptyFile', undefined, locale)
   }
 
   if (!parsed.headers.includes('student_email')) {
-    return 'Falta la columna requerida: correo del estudiante'
+    return t('csvImport.validationErrors.missingEmailColumn', undefined, locale)
   }
 
   if (!parsed.headers.includes('registration_number')) {
-    return 'Falta la columna requerida: matrícula'
+    return t('csvImport.validationErrors.missingRegistrationColumn', undefined, locale)
   }
 
   if (!parsed.headers.includes('subject') && !parsed.headers.includes('class_name')) {
-    return 'Falta la columna requerida: materia o nombre de clase'
+    return t('csvImport.validationErrors.missingSubjectOrClass', undefined, locale)
   }
 
   return null

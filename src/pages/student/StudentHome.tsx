@@ -8,7 +8,8 @@ import { AlertBanner } from '../../components/ui/AlertBanner'
 import { EmptyState, KpiStrip } from '../../components/ui/executive'
 import { PageSpinner } from '../../components/ui/PageSpinner'
 import { useTokenResource } from '../../hooks/useTokenResource'
-import { CREDIT_TOKEN_NAME } from '../../i18n/es'
+import { CREDIT_TOKEN_NAME } from '../../i18n'
+import { useT } from '../../i18n/LocaleContext'
 import { formatAmount, formatCreditsWithUnit, formatId } from '../../i18n/format'
 
 interface TaskRow {
@@ -40,10 +41,11 @@ interface StudentHomeData {
 }
 
 export const StudentHome = () => {
+  const t = useT()
   const { token } = useAuth()
   const { data, loading, error, setData } = useTokenResource<StudentHomeData>({
     load: async (authToken) => {
-      const [b, t, s, rewards] = await Promise.all([
+      const [b, availableTasks, s, rewards] = await Promise.all([
         api.get<Balance>('/rewards/balance', { token: authToken }),
         api.get<TaskRow[]>('/tasks/available', { token: authToken }),
         api.get<SubmissionRow[]>('/submissions', { token: authToken }),
@@ -51,7 +53,7 @@ export const StudentHome = () => {
       ])
       return {
         balance: b,
-        taskCount: Array.isArray(t) ? t.length : 0,
+        taskCount: Array.isArray(availableTasks) ? availableTasks.length : 0,
         submissionCount: Array.isArray(s) ? s.length : 0,
         catalog: Array.isArray(rewards) ? rewards : [],
       }
@@ -69,12 +71,12 @@ export const StudentHome = () => {
     try {
       await api.post('/redemptions', { token, json: { rewardId: reward.id } })
       setRedeemTone('success')
-      setRedeemMsg(`Solicitud de canje enviada para "${reward.title}". Un admin escolar la revisara.`)
+      setRedeemMsg(t('student.home.redeemSuccess', { title: reward.title }))
       const b = await api.get<Balance>('/rewards/balance', { token })
       setData((prev) => (prev ? { ...prev, balance: b } : prev))
     } catch (e) {
       setRedeemTone('error')
-      setRedeemMsg(e instanceof ApiError ? getApiErrorMessage(e.body) : 'No se pudo solicitar el canje')
+      setRedeemMsg(e instanceof ApiError ? getApiErrorMessage(e.body) : t('student.home.redeemFailed'))
     } finally {
       setRedeemBusyId(null)
     }
@@ -101,17 +103,27 @@ export const StudentHome = () => {
         />
         <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0 flex-1 space-y-3">
-            <p className="sf-eyebrow m-0">Panel estudiantil</p>
+            <p className="sf-eyebrow m-0">{t('student.panelEyebrow')}</p>
             <div>
               <h1
                 id="student-credits-heading"
                 className="m-0 text-lg font-semibold tracking-tight text-base-content md:text-xl"
               >
-                Tus créditos
+                {t('student.home.creditsTitle')}
               </h1>
               <p className="mt-1 max-w-prose text-sm text-base-content/75">
-                Ganas <span className="font-semibold text-primary">{CREDIT_TOKEN_NAME}</span> al completar
-                tareas y recibir la aprobación final; aquí ves tu acumulado en la institución.
+                {t('student.home.creditsBody', { token: CREDIT_TOKEN_NAME })
+                  .split(CREDIT_TOKEN_NAME)
+                  .map((part, i, arr) =>
+                    i < arr.length - 1 ? (
+                      <span key={i}>
+                        {part}
+                        <span className="font-semibold text-primary">{CREDIT_TOKEN_NAME}</span>
+                      </span>
+                    ) : (
+                      part
+                    )
+                  )}
               </p>
             </div>
             <p
@@ -121,10 +133,10 @@ export const StudentHome = () => {
               {formatAmount(creditsBalance)}
             </p>
             <p className="text-xs font-semibold uppercase tracking-wider text-base-content/55">
-              Unidad <span className="text-primary">{CREDIT_TOKEN_NAME}</span>
+              {t('student.home.unitLabel')} <span className="text-primary">{CREDIT_TOKEN_NAME}</span>
               <span className="mx-1.5 font-normal text-base-content/45">·</span>
               <span className="font-normal normal-case tracking-normal text-sm text-base-content/70">
-                Créditos disponibles en tu cuenta
+                {t('student.home.availableHint')}
               </span>
             </p>
           </div>
@@ -138,18 +150,24 @@ export const StudentHome = () => {
       </section>
 
       <div className="space-y-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-base-content/60">Actividad</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-base-content/60">
+          {t('student.activityHeading')}
+        </h2>
         <KpiStrip
           items={[
-            { label: 'Tareas activas', value: formatId(taskCount), hint: 'Pendientes por completar' },
-            { label: 'Envios registrados', value: formatId(submissionCount), hint: 'Historial auditado' },
+            {
+              label: t('student.home.kpiActiveTasks'),
+              value: formatId(taskCount),
+              hint: t('student.home.kpiActiveTasksHint'),
+            },
+            {
+              label: t('student.home.kpiSubmissions'),
+              value: formatId(submissionCount),
+              hint: t('student.home.kpiSubmissionsHint'),
+            },
           ]}
         />
-        <p className="text-xs text-base-content/55">
-          Para sumar créditos, entrega evidencias en{' '}
-          <span className="font-medium text-base-content/70">Tareas disponibles</span>. Consulta resultados
-          en <span className="font-medium text-base-content/70">Mis envios</span>.
-        </p>
+        <p className="text-xs text-base-content/55">{t('student.home.activityHint')}</p>
       </div>
 
       <StudentDiplomaCard />
@@ -162,19 +180,17 @@ export const StudentHome = () => {
             id="student-marketplace-heading"
             className="text-sm font-semibold uppercase tracking-wider text-base-content/60"
           >
-            Marketplace
+            {t('student.marketplaceHeading')}
           </h2>
-          <p className="mt-1 text-xs text-base-content/55">
-            Recompensas internas de tu colegio. Al canjear, un admin escolar aprueba y se debitan tus creditos.
-          </p>
+          <p className="mt-1 text-xs text-base-content/55">{t('student.home.marketplaceHint')}</p>
         </div>
 
         {redeemMsg ? <AlertBanner tone={redeemTone}>{redeemMsg}</AlertBanner> : null}
 
         {catalog.length === 0 ? (
           <EmptyState
-            title="Sin recompensas disponibles."
-            detail="Cuando tu colegio publique recompensas internas, las veras aqui."
+            title={t('student.home.emptyRewardsTitle')}
+            detail={t('student.home.emptyRewardsDetail')}
           />
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -202,14 +218,17 @@ export const StudentHome = () => {
                       className="btn btn-primary btn-sm w-full"
                       disabled={busy || !canAfford}
                       onClick={() => void redeemReward(item)}
-                      title={!canAfford ? 'Creditos insuficientes' : undefined}
+                      title={!canAfford ? t('student.actions.insufficientCredits') : undefined}
                     >
                       {busy ? (
-                        <span className="loading loading-spinner loading-sm" aria-label="Canjeando" />
+                        <span
+                          className="loading loading-spinner loading-sm"
+                          aria-label={t('student.actions.redeemingAria')}
+                        />
                       ) : canAfford ? (
-                        'Canjear'
+                        t('student.actions.redeem')
                       ) : (
-                        'Creditos insuficientes'
+                        t('student.actions.insufficientCredits')
                       )}
                     </button>
                   </div>

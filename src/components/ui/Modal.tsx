@@ -1,4 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useT } from '../../i18n/LocaleContext'
 
 const MODAL_WIDTHS = {
   sm: '24rem',
@@ -43,6 +44,7 @@ export const Modal = ({
   titleClassName = 'text-lg font-bold',
   closeDisabled = false,
 }: ModalProps) => {
+  const t = useT()
   const ref = useRef<HTMLDialogElement>(null)
   const closingFromProp = useRef(false)
 
@@ -95,14 +97,18 @@ export const Modal = ({
         <h3 className={`pe-10 ${titleClassName}`.trim()}>{title}</h3>
         <div className="mt-3">{children}</div>
         <form method="dialog" className="absolute end-2 top-2 z-10">
-          <button type="submit" className="btn btn-sm btn-circle btn-ghost" aria-label="Cerrar">
+          <button type="submit" className="btn btn-sm btn-circle btn-ghost" aria-label={t('common.close')}>
             ✕
           </button>
         </form>
       </div>
       <form method="dialog" className="modal-backdrop">
-        <button type="submit" className="cursor-default bg-transparent" aria-label="Cerrar dialogo">
-          <span className="sr-only">Cerrar</span>
+        <button
+          type="submit"
+          className="cursor-default bg-transparent"
+          aria-label={t('common.closeDialog')}
+        >
+          <span className="sr-only">{t('common.close')}</span>
         </button>
       </form>
     </dialog>

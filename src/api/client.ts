@@ -1,4 +1,6 @@
-import { getApiErrorEsMessage } from '../i18n/es'
+import { getApiErrorMessageForLocale, t } from '../i18n'
+import { getActiveLocale } from '../i18n/activeLocale'
+import type { Locale } from '../i18n/locale'
 
 /** Full API base including `/api/v1`, or leave unset to use Vite proxy + same-origin `/api/v1`. */
 const configured = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
@@ -27,15 +29,15 @@ function unwrapEnvelope<T>(body: unknown): T {
   return body as T
 }
 
-export function getApiErrorMessage(body: unknown): string {
+export function getApiErrorMessage(body: unknown, locale: Locale = getActiveLocale()): string {
   if (body && typeof body === 'object' && 'error' in body) {
     const err = (body as { error?: { message?: string; code?: string } }).error
-    const mapped = getApiErrorEsMessage(err?.code)
+    const mapped = getApiErrorMessageForLocale(err?.code, locale)
     if (mapped) return mapped
     if (err?.message) return err.message
     if (err?.code) return err.code
   }
-  return 'No se pudo completar la solicitud.'
+  return t('common.requestFailed', undefined, locale)
 }
 
 export function getApiErrorCode(body: unknown): string | null {

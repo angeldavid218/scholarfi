@@ -1,5 +1,6 @@
 import { type FormEvent } from 'react'
 import { HiUserGroup, HiUserPlus } from 'react-icons/hi2'
+import { useT } from '../../i18n/LocaleContext'
 import { FormField } from '../ui/FormField'
 import { SectionCard } from '../ui/executive'
 
@@ -28,14 +29,15 @@ export const AdminCreateUserForm = ({
   onRoleChange,
   onSubmit,
 }: AdminCreateUserFormProps) => {
+  const t = useT()
   return (
     <SectionCard
-      title="Alta de usuario"
-      subtitle="Incorpora nuevos perfiles operativos dentro de tu institucion."
+      title={t('admin.userForms.createTitle')}
+      subtitle={t('admin.userForms.createSubtitle')}
       titleIcon={<HiUserPlus aria-hidden />}
     >
       <form className="mt-2 grid gap-4" onSubmit={onSubmit}>
-        <FormField label="Nombre">
+        <FormField label={t('admin.userForms.fullName')}>
           <input
             value={fullName}
             onChange={(e) => onFullNameChange(e.target.value)}
@@ -44,7 +46,7 @@ export const AdminCreateUserForm = ({
             className="input input-bordered w-full"
           />
         </FormField>
-        <FormField label="Correo">
+        <FormField label={t('admin.table.email')}>
           <input
             type="email"
             value={email}
@@ -53,7 +55,7 @@ export const AdminCreateUserForm = ({
             className="input input-bordered w-full"
           />
         </FormField>
-        <FormField label="Contrasena">
+        <FormField label={t('admin.userForms.password')}>
           <input
             type="password"
             value={password}
@@ -63,19 +65,19 @@ export const AdminCreateUserForm = ({
             className="input input-bordered w-full"
           />
         </FormField>
-        <FormField label="Rol">
+        <FormField label={t('admin.table.role')}>
           <select
             value={role}
             onChange={(e) => onRoleChange(e.target.value as InstitutionRole)}
             className="select select-bordered w-full"
           >
-            <option value="student">Estudiante</option>
-            <option value="teacher">Docente</option>
-            <option value="school_admin">Admin escolar</option>
+            <option value="student">{t('shared.roleStudent')}</option>
+            <option value="teacher">{t('shared.roleTeacher')}</option>
+            <option value="school_admin">{t('shared.roleSchoolAdmin')}</option>
           </select>
         </FormField>
         <button type="submit" className="btn btn-primary w-fit">
-          Crear
+          {t('admin.actions.create')}
         </button>
       </form>
     </SectionCard>
@@ -97,15 +99,16 @@ export const AdminAssignRoleForm = ({
   onRoleChange,
   onSubmit,
 }: AdminAssignRoleFormProps) => {
+  const t = useT()
   return (
     <SectionCard
-      title="Reasignar rol"
-      subtitle="Ajusta la responsabilidad operativa manteniendo control institucional."
+      title={t('admin.userForms.assignTitle')}
+      subtitle={t('admin.userForms.assignSubtitle')}
       titleIcon={<HiUserGroup aria-hidden />}
     >
-      <p className="text-sm text-base-content/70">Reemplaza los roles del usuario.</p>
+      <p className="text-sm text-base-content/70">{t('admin.userForms.assignHint')}</p>
       <form className="mt-2 grid max-w-xl gap-4" onSubmit={onSubmit}>
-        <FormField label="ID usuario">
+        <FormField label={t('admin.userForms.userId')}>
           <input
             value={userId}
             onChange={(e) => onUserIdChange(e.target.value)}
@@ -113,19 +116,19 @@ export const AdminAssignRoleForm = ({
             className="input input-bordered w-full"
           />
         </FormField>
-        <FormField label="Rol">
+        <FormField label={t('admin.table.role')}>
           <select
             value={role}
             onChange={(e) => onRoleChange(e.target.value as InstitutionRole)}
             className="select select-bordered w-full"
           >
-            <option value="student">Estudiante</option>
-            <option value="teacher">Docente</option>
-            <option value="school_admin">Admin escolar</option>
+            <option value="student">{t('shared.roleStudent')}</option>
+            <option value="teacher">{t('shared.roleTeacher')}</option>
+            <option value="school_admin">{t('shared.roleSchoolAdmin')}</option>
           </select>
         </FormField>
         <button type="submit" className="btn btn-outline btn-primary w-fit">
-          Guardar
+          {t('common.save')}
         </button>
       </form>
     </SectionCard>

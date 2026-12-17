@@ -6,6 +6,8 @@ import { AlertBanner } from '../../components/ui/AlertBanner'
 import { EmptyState, ExecutiveHero, KpiStrip, SectionCard } from '../../components/ui/executive'
 import { PageSpinner } from '../../components/ui/PageSpinner'
 import { formatId } from '../../i18n/format'
+import { useT } from '../../i18n/LocaleContext'
+import type { TParams } from '../../i18n'
 import { solscanTxUrl } from '../../utils/solanaExplorer'
 
 type MilestoneCandidate = {
@@ -59,64 +61,82 @@ type RunResponse = {
   }
 }
 
-function statusBadge(status: MilestoneCandidate['status'] | AttestResult['status']) {
+type TranslateFn = (key: string, params?: TParams) => string
+
+function AttestStatusBadge({ status }: { status: string }) {
+  const t = useT()
+  let tone = 'badge-ghost'
+  let labelKey = ''
   switch (status) {
     case 'attested':
     case 'already_attested':
-      return <span className="badge badge-success badge-sm">Attestado</span>
+      tone = 'badge-success'
+      labelKey = 'admin.attestations.status.attested'
+      break
     case 'eligible':
-      return <span className="badge badge-primary badge-sm">Elegible</span>
+      tone = 'badge-primary'
+      labelKey = 'admin.attestations.status.eligible'
+      break
     case 'failed':
-      return <span className="badge badge-error badge-sm">Fallido</span>
+      tone = 'badge-error'
+      labelKey = 'admin.attestations.status.failed'
+      break
     case 'pending':
-      return <span className="badge badge-warning badge-sm">Pendiente</span>
+      tone = 'badge-warning'
+      labelKey = 'admin.attestations.status.pending'
+      break
     case 'skipped':
-      return <span className="badge badge-ghost badge-sm">Omitido</span>
+      tone = 'badge-ghost'
+      labelKey = 'admin.attestations.status.skipped'
+      break
     default:
       return <span className="badge badge-ghost badge-sm">{status}</span>
   }
+  return <span className={`badge ${tone} badge-sm`}>{t(labelKey)}</span>
 }
 
-function resultLabel(status: AttestResult['status']) {
+function attestResultLabel(status: AttestResult['status'], t: TranslateFn) {
   switch (status) {
     case 'attested':
-      return 'Attestación emitida'
+      return t('admin.attestations.result.attested')
     case 'already_attested':
-      return 'Ya attestado'
+      return t('admin.attestations.result.already_attested')
     case 'skipped':
-      return 'Omitido'
+      return t('admin.attestations.result.skipped')
     case 'failed':
-      return 'Falló'
+      return t('admin.attestations.result.failed')
     default:
       return status
   }
 }
 
-function formatRunSuccessMessage(summary: RunResponse['summary']) {
+function formatRunSuccessMessage(summary: RunResponse['summary'], t: TranslateFn) {
   const parts: string[] = []
   if (summary.attested > 0) {
     parts.push(
       summary.attested === 1
-        ? '1 attestación emitida'
-        : `${summary.attested} attestaciones emitidas`
+        ? t('admin.attestations.runSummary.oneIssued')
+        : t('admin.attestations.runSummary.manyIssued', { count: summary.attested })
     )
   }
   if (summary.alreadyAttested > 0) {
     parts.push(
       summary.alreadyAttested === 1
-        ? '1 ya existía'
-        : `${summary.alreadyAttested} ya existían`
+        ? t('admin.attestations.runSummary.oneExisted')
+        : t('admin.attestations.runSummary.manyExisted', { count: summary.alreadyAttested })
     )
   }
   if (summary.failed > 0) {
     parts.push(
-      summary.failed === 1 ? '1 fallida' : `${summary.failed} fallidas`
+      summary.failed === 1
+        ? t('admin.attestations.runSummary.oneFailed')
+        : t('admin.attestations.runSummary.manyFailed', { count: summary.failed })
     )
   }
   if (parts.length === 0) {
-    return 'No había estudiantes pendientes de attestar.'
+    return t('admin.attestations.runSummary.none')
   }
-  return `Listo: ${parts.join(', ')}.`
+  return t('admin.attestations.runSummary.done', { parts: parts.join(', ') })
 }
 
 /**
@@ -124,6 +144,7 @@ function formatRunSuccessMessage(summary: RunResponse['summary']) {
  */
 export function AdminAttestationsPage() {
   const { token } = useAuth()
+  const t = useT()
   const [preview, setPreview] = useState<Preview | null>(null)
   const [loading, setLoading] = useState(true)
   const [running, setRunning] = useState(false)
@@ -140,11 +161,11 @@ export function AdminAttestationsPage() {
       setPreview(data)
     } catch (e) {
       setPreview(null)
-      setError(e instanceof ApiError ? getApiErrorMessage(e.body) : 'Error al cargar')
+      setError(e instanceof ApiError ? getApiErrorMessage(e.body) : t('common.loadError'))
     } finally {
       setLoading(false)
     }
-  }, [token])
+  }, [token, t])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -160,11 +181,11 @@ export function AdminAttestationsPage() {
     try {
       const result = await api.post<RunResponse>('/attestations/milestones/run', { token })
       setRunResults(result)
-      setMsg(formatRunSuccessMessage(result.summary))
+      setMsg(formatRunSuccessMessage(result.summary, t))
       await load()
     } catch (e) {
       setError(
-        e instanceof ApiError ? getApiErrorMessage(e.body) : 'No se pudieron emitir las attestaciones'
+        e instanceof ApiError ? getApiErrorMessage(e.body) : t('admin.attestations.loadRunError')
       )
     } finally {
       setRunning(false)
@@ -183,9 +204,9 @@ export function AdminAttestationsPage() {
   return (
     <div className="space-y-6">
       <ExecutiveHero
-        eyebrow="Solana Attestation Service"
-        title="Attestaciones SAS — Logro 2 primeras actividades"
-        subtitle="Certifica a los estudiantes que ya ganaron créditos en 2 o más actividades. El certificado queda registrado en Solana y se puede verificar en línea."
+        eyebrow={t('admin.sasEyebrow')}
+        title={t('admin.attestations.title')}
+        subtitle={t('admin.attestations.subtitle')}
         leadingIcon={<HiCheckBadge />}
       />
 
@@ -194,43 +215,60 @@ export function AdminAttestationsPage() {
 
       {!preview?.sasEnabled ? (
         <div role="status" className="alert alert-info text-sm">
-          Las attestaciones SAS requieren <code>SAS_ENABLED=true</code> y credenciales configuradas en
-          el backend. Ejecuta <code>node ace sas:setup</code> una vez si aún no lo hiciste.
+          {t('admin.attestations.sasInfo')}
         </div>
       ) : null}
       {preview?.sasEnabled && !preview.onChainEnabled ? (
         <div role="status" className="alert alert-warning text-sm">
-          La institución no está en modo on-chain. Activa TOKEN_MODE=solana y wallets cripto para
-          emitir attestaciones.
+          {t('admin.attestations.onChainWarning')}
         </div>
       ) : null}
 
       {summary ? (
         <KpiStrip
           items={[
-            { label: 'Elegibles', value: formatId(summary.eligible), hint: 'Listos para attestar' },
-            { label: 'Attestados', value: formatId(summary.attested), hint: 'On-chain confirmados' },
-            { label: 'Fallidos', value: formatId(summary.failed), hint: 'Reintentar desde aquí' },
-            { label: 'Total candidatos', value: formatId(summary.total), hint: preview?.milestoneTitle },
+            {
+              label: t('admin.attestations.kpiEligible'),
+              value: formatId(summary.eligible),
+              hint: t('admin.attestations.kpiEligibleHint'),
+            },
+            {
+              label: t('admin.attestations.kpiAttested'),
+              value: formatId(summary.attested),
+              hint: t('admin.attestations.kpiAttestedHint'),
+            },
+            {
+              label: t('admin.attestations.kpiFailed'),
+              value: formatId(summary.failed),
+              hint: t('admin.attestations.kpiFailedHint'),
+            },
+            {
+              label: t('admin.attestations.kpiTotal'),
+              value: formatId(summary.total),
+              hint: preview?.milestoneTitle,
+            },
           ]}
         />
       ) : null}
 
       <SectionCard
-        title="Estudiantes elegibles"
-        subtitle={`Milestone: ${preview?.milestoneTitle ?? '—'} (umbral: ${preview?.threshold ?? 2} actividades).`}
+        title={t('admin.attestations.candidatesTitle')}
+        subtitle={t('admin.attestations.candidatesSubtitle', {
+          title: preview?.milestoneTitle ?? '—',
+          threshold: preview?.threshold ?? 2,
+        })}
         titleIcon={<HiCheckBadge aria-hidden />}
         actions={
           <button type="button" className="btn btn-outline btn-sm gap-1" onClick={() => load()}>
             <HiArrowPath className="h-4 w-4" aria-hidden />
-            Actualizar
+            {t('admin.actions.refresh')}
           </button>
         }
       >
         {!preview?.candidates?.length ? (
           <EmptyState
-            title="Sin candidatos elegibles."
-            detail="Cuando un estudiante acumule 2 actividades recompensadas confirmadas, aparecerá aquí."
+            title={t('admin.attestations.emptyTitle')}
+            detail={t('admin.attestations.emptyDetail')}
           />
         ) : (
           <div className="space-y-4">
@@ -238,10 +276,10 @@ export function AdminAttestationsPage() {
               <table className="table table-zebra table-sm">
                 <thead>
                   <tr>
-                    <th>Estudiante</th>
-                    <th>Actividades</th>
-                    <th>Estado</th>
-                    <th>Comprobante</th>
+                    <th>{t('admin.table.student')}</th>
+                    <th>{t('admin.table.activities')}</th>
+                    <th>{t('common.status')}</th>
+                    <th>{t('admin.table.proof')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -252,7 +290,9 @@ export function AdminAttestationsPage() {
                         <span className="ml-2 text-xs text-base-content/55">#{formatId(row.studentId)}</span>
                       </td>
                       <td className="tabular-nums">{row.rewardedCount}</td>
-                      <td>{statusBadge(row.status)}</td>
+                      <td>
+                        <AttestStatusBadge status={row.status} />
+                      </td>
                       <td className="text-xs">
                         {row.explorerUrl ? (
                           <a
@@ -261,7 +301,7 @@ export function AdminAttestationsPage() {
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline"
                           >
-                            Ver attestation
+                            {t('admin.attestations.viewAttestation')}
                             <HiArrowTopRightOnSquare className="h-4 w-4" aria-hidden />
                           </a>
                         ) : row.attestationSignature && row.attestationSignature !== 'existing' ? (
@@ -271,7 +311,7 @@ export function AdminAttestationsPage() {
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline"
                           >
-                            Ver tx
+                            {t('admin.attestations.viewTx')}
                             <HiArrowTopRightOnSquare className="h-4 w-4" aria-hidden />
                           </a>
                         ) : (
@@ -286,14 +326,14 @@ export function AdminAttestationsPage() {
 
             <button type="button" className="btn btn-primary" disabled={!canRun} onClick={runBatch}>
               {running ? (
-                <span className="loading loading-spinner loading-sm" aria-label="Emitiendo" />
+                <span className="loading loading-spinner loading-sm" aria-label={t('admin.attestations.issuingAria')} />
               ) : (
-                'Emitir attestaciones'
+                t('admin.attestations.issueButton')
               )}
             </button>
             {!canRun && (summary?.eligible ?? 0) === 0 && preview?.sasEnabled && preview?.onChainEnabled ? (
               <p className="text-sm text-base-content/65">
-                Todos los candidatos elegibles ya tienen attestation o no hay estudiantes pendientes.
+                {t('admin.attestations.allDoneHint')}
               </p>
             ) : null}
           </div>
@@ -301,24 +341,29 @@ export function AdminAttestationsPage() {
       </SectionCard>
 
       {runResults?.results?.length ? (
-        <SectionCard title="Resultado de la emisión" subtitle="Detalle por estudiante procesado.">
+        <SectionCard
+          title={t('admin.attestations.runResultTitle')}
+          subtitle={t('admin.attestations.runResultSubtitle')}
+        >
           <div className="overflow-x-auto">
             <table className="table table-sm">
               <thead>
                 <tr>
-                  <th>Estudiante</th>
-                  <th>Resultado</th>
-                  <th>Detalle</th>
-                  <th>Enlace</th>
+                  <th>{t('admin.table.student')}</th>
+                  <th>{t('admin.table.result')}</th>
+                  <th>{t('admin.table.detail')}</th>
+                  <th>{t('admin.table.link')}</th>
                 </tr>
               </thead>
               <tbody>
                 {runResults.results.map((row) => (
                   <tr key={row.studentId}>
                     <td className="tabular-nums">#{formatId(row.studentId)}</td>
-                    <td>{statusBadge(row.status)}</td>
+                    <td>
+                      <AttestStatusBadge status={row.status} />
+                    </td>
                     <td className="text-sm">
-                      {resultLabel(row.status)}
+                      {attestResultLabel(row.status, t)}
                       {row.errorMessage ? (
                         <span className="mt-0.5 block text-xs text-error">{row.errorMessage}</span>
                       ) : null}
@@ -331,7 +376,7 @@ export function AdminAttestationsPage() {
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline"
                         >
-                          Attestation
+                          {t('admin.attestations.linkAttestation')}
                           <HiArrowTopRightOnSquare className="h-4 w-4" aria-hidden />
                         </a>
                       ) : row.txExplorerUrl ? (
@@ -341,7 +386,7 @@ export function AdminAttestationsPage() {
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline"
                         >
-                          Tx
+                          {t('admin.attestations.linkTx')}
                           <HiArrowTopRightOnSquare className="h-4 w-4" aria-hidden />
                         </a>
                       ) : (

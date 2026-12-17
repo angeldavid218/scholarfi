@@ -8,7 +8,9 @@ import { StatusBadge } from '../../components/ui/StatusBadge'
 import { submissionStatusTone } from '../../components/ui/statusTones'
 import { TableShell } from '../../components/ui/TableShell'
 import { useTokenResource } from '../../hooks/useTokenResource'
+import { resolveSubmissionStatusLabel } from '../../i18n'
 import { formatId } from '../../i18n/format'
+import { useLocale, useT } from '../../i18n/LocaleContext'
 import { formatRelativeDate } from '../../utils/dates'
 
 interface SubmissionRow {
@@ -20,6 +22,8 @@ interface SubmissionRow {
 }
 
 export const StudentSubmissionsPage = () => {
+  const t = useT()
+  const { locale } = useLocale()
   const { data, loading, error } = useTokenResource<SubmissionRow[]>({
     load: async (token) => {
       const s = await api.get<SubmissionRow[]>('/submissions', { token })
@@ -34,39 +38,43 @@ export const StudentSubmissionsPage = () => {
   return (
     <div className="space-y-6">
       <ExecutiveHero
-        eyebrow="Panel estudiantil"
-        title="Mis envios"
-        subtitle="Seguimiento de validaciones docentes y decisiones de administracion escolar."
+        eyebrow={t('student.panelEyebrow')}
+        title={t('student.submissions.title')}
+        subtitle={t('student.submissions.subtitle')}
       />
       <KpiStrip
         items={[
-          { label: 'Envios totales', value: formatId(submissions.length), hint: 'Registro auditado' },
           {
-            label: 'En curso',
+            label: t('student.submissions.kpiTotal'),
+            value: formatId(submissions.length),
+            hint: t('student.submissions.kpiTotalHint'),
+          },
+          {
+            label: t('student.submissions.kpiInProgress'),
             value: formatId(submissions.filter((s) => s.status === 'pending' || s.status === 'validated').length),
-            hint: 'Pendiente o validado',
+            hint: t('student.submissions.kpiInProgressHint'),
           },
         ]}
       />
       {error ? <AlertBanner tone="error">{error}</AlertBanner> : null}
       <SectionCard
-        title="Mis envios"
-        subtitle="Vista consolidada para seguimiento de validaciones y decisiones."
+        title={t('student.submissions.title')}
+        subtitle={t('student.submissions.cardSubtitle')}
         titleIcon={<HiQueueList aria-hidden />}
       >
         {submissions.length === 0 ? (
           <EmptyState
-            title="Aun no has enviado evidencias."
-            detail="En Tareas disponibles puedes crear tu primer registro."
+            title={t('student.submissions.emptyTitle')}
+            detail={t('student.submissions.emptyDetail')}
           />
         ) : (
           <TableShell compact>
             <thead>
               <tr>
-                <th>ID</th>
-                <th>Tarea</th>
-                <th>Estado</th>
-                <th>Enviado</th>
+                <th>{t('student.table.id')}</th>
+                <th>{t('student.table.task')}</th>
+                <th>{t('student.table.status')}</th>
+                <th>{t('student.table.submitted')}</th>
                 <th />
               </tr>
             </thead>
@@ -77,7 +85,11 @@ export const StudentSubmissionsPage = () => {
                   <td>{formatId(submission.taskId)}</td>
                   <td>
                     <StatusBadge tone={submissionStatusTone(submission.status)}>
-                      {submission.statusLabelEs}
+                      {resolveSubmissionStatusLabel(
+                        submission.status,
+                        submission.statusLabelEs,
+                        locale
+                      )}
                     </StatusBadge>
                   </td>
                   <td className="whitespace-nowrap text-xs text-base-content/70">
@@ -91,7 +103,7 @@ export const StudentSubmissionsPage = () => {
                       to={`/student/submissions/${submission.id}`}
                     >
                       <HiArrowTopRightOnSquare className="h-4 w-4" aria-hidden />
-                      Ver detalle
+                      {t('student.actions.viewDetail')}
                     </Link>
                   </td>
                 </tr>

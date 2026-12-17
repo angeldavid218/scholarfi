@@ -6,8 +6,12 @@ import { DiplomaCertificatePreview } from '../../components/diploma/DiplomaCerti
 import { AlertBanner } from '../../components/ui/AlertBanner'
 import { EmptyState, ExecutiveHero, SectionCard } from '../../components/ui/executive'
 import { PageSpinner } from '../../components/ui/PageSpinner'
-import { achievementLabel, DIPLOMA_CATEGORY_HINTS } from '../../constants/diplomaAchievements'
+import {
+  achievementLabel,
+  getDiplomaCategoryHints,
+} from '../../constants/diplomaAchievements'
 import { formatCreditsWithUnit, formatId } from '../../i18n/format'
+import { useLocale, useT } from '../../i18n/LocaleContext'
 import { solscanAddressUrl, solscanTxUrl } from '../../utils/solanaExplorer'
 
 type DiplomaView = {
@@ -69,6 +73,9 @@ function explorerHref(diploma: DiplomaView): string | null {
  */
 export function AdminDiplomaPage() {
   const { token } = useAuth()
+  const t = useT()
+  const { locale } = useLocale()
+  const categoryHints = getDiplomaCategoryHints(locale)
   const [preview, setPreview] = useState<PreviewBest | null>(null)
   const [loading, setLoading] = useState(true)
   const [minting, setMinting] = useState(false)
@@ -84,11 +91,11 @@ export function AdminDiplomaPage() {
       setPreview(data)
     } catch (e) {
       setPreview(null)
-      setError(e instanceof ApiError ? getApiErrorMessage(e.body) : 'Error al cargar')
+      setError(e instanceof ApiError ? getApiErrorMessage(e.body) : t('admin.diploma.loadError'))
     } finally {
       setLoading(false)
     }
-  }, [token])
+  }, [token, t])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -102,17 +109,11 @@ export function AdminDiplomaPage() {
     setMsg(null)
     try {
       const result = await api.post<MintResult>('/diplomas/mint-best', { token })
-      setPreview((prev) =>
-        prev ? { ...prev, existingDiploma: result.diploma } : prev
-      )
-      setMsg(
-        result.alreadyMinted
-          ? 'Este estudiante ya tiene un reconocimiento NFT.'
-          : 'Credencial NFT emitida al estudiante destacado.'
-      )
+      setPreview((prev) => (prev ? { ...prev, existingDiploma: result.diploma } : prev))
+      setMsg(result.alreadyMinted ? t('admin.diploma.alreadyMintedMsg') : t('admin.diploma.mintSuccessMsg'))
       await load()
     } catch (e) {
-      setError(e instanceof ApiError ? getApiErrorMessage(e.body) : 'No se pudo emitir el reconocimiento')
+      setError(e instanceof ApiError ? getApiErrorMessage(e.body) : t('admin.diploma.mintError'))
     } finally {
       setMinting(false)
     }
@@ -133,9 +134,9 @@ export function AdminDiplomaPage() {
   return (
     <div className="space-y-6">
       <ExecutiveHero
-        eyebrow="Credencial académica verificada"
-        title="Reconocimiento al mérito académico"
-        subtitle="Emite un cNFT de Excelencia Académica al estudiante #1 del ranking. La credencial incluye categoría, período e identificador verificable — sin exponer calificaciones en metadatos públicos."
+        eyebrow={t('admin.verifiedCredentialEyebrow')}
+        title={t('admin.diploma.title')}
+        subtitle={t('admin.diploma.subtitle')}
         leadingIcon={<HiAcademicCap />}
       />
 
@@ -144,22 +145,18 @@ export function AdminDiplomaPage() {
 
       {!preview?.onChainEnabled ? (
         <div role="status" className="alert alert-info text-sm">
-          Los reconocimientos NFT requieren TOKEN_MODE=solana y wallets cripto habilitadas en la institución.
+          {t('admin.diploma.nftInfo')}
         </div>
       ) : null}
       {preview?.onChainEnabled && !preview.treeConfigured ? (
         <div role="status" className="alert alert-warning text-sm">
-          Falta configurar el árbol Merkle. Ejecuta <code>node ace cnft:setup-tree</code> y guarda{' '}
-          <code>CNFT_MERKLE_TREE</code> en el backend.
+          {t('admin.diploma.treeWarning')}
         </div>
       ) : null}
 
-      <SectionCard
-        title="Categorías de reconocimiento"
-        // subtitle="Excelencia Académica se emite al #1 del ranking. Progreso Académico se encola por cron para estudiantes que mejoran calificaciones."
-      >
+      <SectionCard title={t('admin.diploma.categoriesTitle')}>
         <ul className="grid gap-2 sm:grid-cols-2">
-          {DIPLOMA_CATEGORY_HINTS.map((item) => (
+          {categoryHints.map((item) => (
             <li
               key={item.key}
               className={[
@@ -171,7 +168,7 @@ export function AdminDiplomaPage() {
             >
               <span className="font-semibold text-base-content">
                 {preview?.achievementType === item.key ? '● ' : ''}
-                {achievementLabel(item.key)}
+                {achievementLabel(item.key, locale)}
               </span>
               <p className="mt-0.5 text-xs text-base-content/65">{item.description}</p>
             </li>
@@ -180,32 +177,40 @@ export function AdminDiplomaPage() {
       </SectionCard>
 
       <SectionCard
-        title="Estudiante #1 actual"
-        subtitle="El ranking usa créditos confirmados de actividades recompensadas."
+        title={t('admin.diploma.currentBestTitle')}
+        subtitle={t('admin.diploma.currentBestSubtitle')}
         titleIcon={<HiAcademicCap />}
       >
         {!best ? (
           <EmptyState
-            title="Aún no hay ranking."
-            detail="Cuando se recompensen actividades, el estudiante con más créditos aparecerá aquí."
+            title={t('admin.diploma.emptyRankingTitle')}
+            detail={t('admin.diploma.emptyRankingDetail')}
           />
         ) : (
           <div className="space-y-6">
             <dl className="grid gap-3 sm:grid-cols-2">
               <div>
-                <dt className="text-xs uppercase tracking-wide text-base-content/55">Estudiante</dt>
+                <dt className="text-xs uppercase tracking-wide text-base-content/55">
+                  {t('admin.diploma.labelStudent')}
+                </dt>
                 <dd className="text-base font-semibold">{best.displayName}</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-wide text-base-content/55">Categoría</dt>
+                <dt className="text-xs uppercase tracking-wide text-base-content/55">
+                  {t('admin.diploma.labelCategory')}
+                </dt>
                 <dd className="text-base font-semibold">{preview?.achievementLabel}</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-wide text-base-content/55">Período</dt>
+                <dt className="text-xs uppercase tracking-wide text-base-content/55">
+                  {t('admin.diploma.labelPeriod')}
+                </dt>
                 <dd className="text-base font-semibold">{preview?.academicPeriod}</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-wide text-base-content/55">Puesto / créditos</dt>
+                <dt className="text-xs uppercase tracking-wide text-base-content/55">
+                  {t('admin.diploma.labelRankCredits')}
+                </dt>
                 <dd className="text-base font-semibold tabular-nums">
                   #{formatId(best.rank)} · {formatCreditsWithUnit(best.points)}
                 </dd>
@@ -215,20 +220,23 @@ export function AdminDiplomaPage() {
             <DiplomaCertificatePreview
               achievementType={preview?.achievementType ?? 'excelencia_academica'}
               studentName={best.displayName}
-              institutionName={preview?.institutionName ?? 'Institución'}
+              institutionName={preview?.institutionName ?? t('admin.diploma.institutionFallback')}
               academicPeriod={preview?.academicPeriod ?? ''}
               recognitionId={diploma?.recognitionId ?? undefined}
               issueDate={diploma?.issueDate ?? undefined}
               baseImageUrl={preview?.nftBaseImageUrl}
             />
 
-            <button type="button" className="btn btn-primary" disabled={!canMint} onClick={mint}>
+            <button type="button" className="btn btn-primary" disabled={!canMint} onClick={() => void mint()}>
               {minting ? (
-                <span className="loading loading-spinner loading-sm" aria-label="Emitiendo" />
+                <span
+                  className="loading loading-spinner loading-sm"
+                  aria-label={t('admin.diploma.mintingAria')}
+                />
               ) : confirmed ? (
-                'Reconocimiento ya emitido'
+                t('admin.diploma.alreadyMinted')
               ) : (
-                'Emitir credencial NFT'
+                t('admin.diploma.mintButton')
               )}
             </button>
           </div>
@@ -241,20 +249,27 @@ export function AdminDiplomaPage() {
 }
 
 function DiplomaProofCard({ diploma }: { diploma: DiplomaView }) {
+  const t = useT()
   const href = explorerHref(diploma)
   return (
-    <SectionCard title="Credencial emitida" subtitle="Comprobante on-chain del cNFT.">
+    <SectionCard title={t('admin.diploma.proofTitle')} subtitle={t('admin.diploma.proofSubtitle')}>
       <dl className="grid gap-3 sm:grid-cols-2">
         <div>
-          <dt className="text-xs uppercase tracking-wide text-base-content/55">Estado</dt>
+          <dt className="text-xs uppercase tracking-wide text-base-content/55">
+            {t('admin.diploma.proofStatus')}
+          </dt>
           <dd className="text-sm font-medium">{diploma.status}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-base-content/55">Identificador</dt>
+          <dt className="text-xs uppercase tracking-wide text-base-content/55">
+            {t('admin.diploma.proofId')}
+          </dt>
           <dd className="font-mono text-xs">{diploma.recognitionId}</dd>
         </div>
         <div className="sm:col-span-2">
-          <dt className="text-xs uppercase tracking-wide text-base-content/55">Asset ID</dt>
+          <dt className="text-xs uppercase tracking-wide text-base-content/55">
+            {t('admin.diploma.proofAssetId')}
+          </dt>
           <dd className="truncate font-mono text-xs">{diploma.assetId ?? '—'}</dd>
         </div>
       </dl>
@@ -268,7 +283,7 @@ function DiplomaProofCard({ diploma }: { diploma: DiplomaView }) {
           rel="noopener noreferrer"
           className="mt-4 inline-flex items-center gap-2 text-sm text-primary underline-offset-2 hover:underline"
         >
-          Ver en Solscan
+          {t('admin.diploma.viewSolscan')}
           <HiArrowTopRightOnSquare className="h-4 w-4" aria-hidden />
         </a>
       ) : null}

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { ScholarFiWordmark, SolanaMark } from '../BrandLogos'
+import { LanguageSwitcher } from '../ui/LanguageSwitcher'
 
 interface AuthSplitLayoutProps {
   asideTitle: string
@@ -57,7 +58,10 @@ export const AuthSplitLayout = ({
         </div>
       </aside>
 
-      <div className="flex items-center justify-center bg-base-200 p-6">
+      <div className="relative flex items-center justify-center bg-base-200 p-6">
+        <div className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
+          <LanguageSwitcher />
+        </div>
         <div className="w-full max-w-md space-y-4">{children}</div>
       </div>
     </div>

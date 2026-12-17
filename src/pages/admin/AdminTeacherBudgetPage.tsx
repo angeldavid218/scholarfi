@@ -4,6 +4,8 @@ import { api, ApiError, getApiErrorMessage } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { EmptyState, ExecutiveHero, KpiStrip, SectionCard } from '../../components/ui/executive'
 import { formatCreditsWithUnit, formatId } from '../../i18n/format'
+import { intlLocaleFor, type Locale } from '../../i18n/locale'
+import { useLocale, useT } from '../../i18n/LocaleContext'
 
 type BudgetBreakdown = {
   institutionId: number
@@ -31,9 +33,9 @@ type TeacherPoolsResponse = {
   teachers: TeacherPoolRow[]
 }
 
-function formatDate(value: string | null): string {
+function formatDate(value: string | null, locale: Locale): string {
   if (!value) return '—'
-  return new Date(value).toLocaleString('es-MX', {
+  return new Date(value).toLocaleString(intlLocaleFor(locale), {
     dateStyle: 'short',
     timeStyle: 'short',
   })
@@ -47,6 +49,8 @@ function teacherLabel(row: TeacherPoolRow): string {
 
 export function AdminTeacherBudgetPage() {
   const { token } = useAuth()
+  const t = useT()
+  const { locale } = useLocale()
   const [data, setData] = useState<TeacherPoolsResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [msg, setMsg] = useState<string | null>(null)
@@ -68,11 +72,11 @@ export function AdminTeacherBudgetPage() {
       })
       setData(response)
     } catch (err) {
-      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : 'Error al cargar presupuesto')
+      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : t('admin.teacherBudget.loadError'))
     } finally {
       setLoading(false)
     }
-  }, [token])
+  }, [token, t])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -116,11 +120,18 @@ export function AdminTeacherBudgetPage() {
       setEqualAmount('')
       setEqualNotes('')
       setMsg(
-        `Reparto aplicado: ${formatCreditsWithUnit(response.perTeacherAmount)} × ${response.teachersAffected} docentes` +
-          (response.remainder > 0 ? ` (${formatCreditsWithUnit(response.remainder)} sin asignar por redondeo).` : '.')
+        t('admin.teacherBudget.splitSuccess', {
+          perTeacher: formatCreditsWithUnit(response.perTeacherAmount),
+          count: response.teachersAffected,
+        }) +
+          (response.remainder > 0
+            ? t('admin.teacherBudget.splitRemainderSuffix', {
+                remainder: formatCreditsWithUnit(response.remainder),
+              })
+            : '.')
       )
     } catch (err) {
-      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : 'Error al repartir presupuesto')
+      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : t('admin.teacherBudget.splitError'))
     } finally {
       setBusy(false)
     }
@@ -158,9 +169,9 @@ export function AdminTeacherBudgetPage() {
       })
       setManualAmount('')
       setManualNotes('')
-      setMsg(`Presupuesto asignado a ${teacherLabel(response.teacher)}.`)
+      setMsg(t('admin.teacherBudget.assignSuccess', { label: teacherLabel(response.teacher) }))
     } catch (err) {
-      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : 'Error al asignar presupuesto')
+      setMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : t('admin.teacherBudget.assignError'))
     } finally {
       setBusy(false)
     }
@@ -169,33 +180,33 @@ export function AdminTeacherBudgetPage() {
   return (
     <div className="flex flex-col gap-6">
       <ExecutiveHero
-        eyebrow="Admin escolar"
-        title="Presupuesto docentes"
-        subtitle="Distribuye créditos a docentes para que validen y aprueben recompensas sin pasar por la cola de administración."
+        eyebrow={t('admin.adminSchoolEyebrow')}
+        title={t('admin.teacherBudget.title')}
+        subtitle={t('admin.teacherBudget.subtitle')}
         leadingIcon={<HiBanknotes aria-hidden />}
       />
 
       <KpiStrip
         items={[
           {
-            label: 'Disponible para asignar',
+            label: t('admin.teacherBudget.kpiAvailable'),
             value: formatCreditsWithUnit(breakdown?.availableToAssign),
-            hint: 'Desde el presupuesto institucional',
+            hint: t('admin.teacherBudget.kpiAvailableHint'),
           },
           {
-            label: 'Delegado a docentes',
+            label: t('admin.teacherBudget.kpiDelegated'),
             value: formatCreditsWithUnit(breakdown?.delegatedCredits),
-            hint: 'Asignado pero no necesariamente gastado',
+            hint: t('admin.teacherBudget.kpiDelegatedHint'),
           },
           {
-            label: 'Utilizado (institución)',
+            label: t('admin.teacherBudget.kpiUtilized'),
             value: formatCreditsWithUnit(breakdown?.utilizedCredits),
-            hint: 'Recompensas sin presupuesto docente',
+            hint: t('admin.teacherBudget.kpiUtilizedHint'),
           },
           {
-            label: 'Docentes',
+            label: t('admin.teacherBudget.kpiTeachers'),
             value: formatId(breakdown?.teacherCount),
-            hint: 'En la institución',
+            hint: t('admin.teacherBudget.kpiTeachersHint'),
           },
         ]}
       />
@@ -208,14 +219,14 @@ export function AdminTeacherBudgetPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <SectionCard
-          title="Reparto equitativo"
-          subtitle="Divide un monto total en partes iguales entre todos los docentes."
+          title={t('admin.teacherBudget.equalSplitTitle')}
+          subtitle={t('admin.teacherBudget.equalSplitSubtitle')}
           titleIcon={<HiUsers aria-hidden />}
         >
           <form className="mt-2 grid gap-4" onSubmit={submitEqualSplit}>
             <label className="form-control w-full">
               <div className="label pt-0">
-                <span className="label-text">Monto total a repartir</span>
+                <span className="label-text">{t('admin.teacherBudget.totalToSplit')}</span>
               </div>
               <input
                 type="number"
@@ -228,16 +239,20 @@ export function AdminTeacherBudgetPage() {
             </label>
             {equalPreview && (
               <p className="text-sm text-base-content/70">
-                Vista previa: {formatCreditsWithUnit(equalPreview.perTeacher)} × {equalPreview.count}{' '}
-                docentes
+                {t('admin.teacherBudget.equalPreview', {
+                  perTeacher: formatCreditsWithUnit(equalPreview.perTeacher),
+                  count: equalPreview.count,
+                })}
                 {equalPreview.remainder > 0
-                  ? ` (${formatCreditsWithUnit(equalPreview.remainder)} quedarán sin asignar).`
+                  ? t('admin.teacherBudget.equalRemainder', {
+                      remainder: formatCreditsWithUnit(equalPreview.remainder),
+                    })
                   : '.'}
               </p>
             )}
             <label className="form-control w-full">
               <div className="label pt-0">
-                <span className="label-text">Notas (opcional)</span>
+                <span className="label-text">{t('admin.teacherBudget.notesOptional')}</span>
               </div>
               <input
                 className="input input-bordered w-full"
@@ -246,20 +261,20 @@ export function AdminTeacherBudgetPage() {
               />
             </label>
             <button type="submit" className="btn btn-primary w-fit" disabled={busy || loading}>
-              Repartir equitativamente
+              {t('admin.teacherBudget.equalSplitButton')}
             </button>
           </form>
         </SectionCard>
 
         <SectionCard
-          title="Asignación manual"
-          subtitle="Asigna créditos a un docente específico."
+          title={t('admin.teacherBudget.manualTitle')}
+          subtitle={t('admin.teacherBudget.manualSubtitle')}
           titleIcon={<HiUserGroup aria-hidden />}
         >
           <form className="mt-2 grid gap-4" onSubmit={submitManualAssign}>
             <label className="form-control w-full">
               <div className="label pt-0">
-                <span className="label-text">Docente</span>
+                <span className="label-text">{t('admin.table.teacher')}</span>
               </div>
               <select
                 className="select select-bordered w-full"
@@ -267,7 +282,7 @@ export function AdminTeacherBudgetPage() {
                 value={manualTeacherId}
                 onChange={(e) => setManualTeacherId(e.target.value)}
               >
-                <option value="">Seleccionar docente</option>
+                <option value="">{t('admin.teacherBudget.selectTeacher')}</option>
                 {teachers.map((row) => (
                   <option key={row.teacherId} value={row.teacherId}>
                     {teacherLabel(row)}
@@ -277,7 +292,7 @@ export function AdminTeacherBudgetPage() {
             </label>
             <label className="form-control w-full">
               <div className="label pt-0">
-                <span className="label-text">Monto</span>
+                <span className="label-text">{t('admin.teacherBudget.amount')}</span>
               </div>
               <input
                 type="number"
@@ -290,7 +305,7 @@ export function AdminTeacherBudgetPage() {
             </label>
             <label className="form-control w-full">
               <div className="label pt-0">
-                <span className="label-text">Notas (opcional)</span>
+                <span className="label-text">{t('admin.teacherBudget.notesOptional')}</span>
               </div>
               <input
                 className="input input-bordered w-full"
@@ -299,15 +314,15 @@ export function AdminTeacherBudgetPage() {
               />
             </label>
             <button type="submit" className="btn btn-primary w-fit" disabled={busy || loading}>
-              Asignar presupuesto
+              {t('admin.teacherBudget.assignButton')}
             </button>
           </form>
         </SectionCard>
       </div>
 
       <SectionCard
-        title="Presupuesto por docente"
-        subtitle="Saldo asignado, utilizado y disponible de cada docente."
+        title={t('admin.teacherBudget.perTeacherTitle')}
+        subtitle={t('admin.teacherBudget.perTeacherSubtitle')}
         titleIcon={<HiBanknotes aria-hidden />}
       >
         {loading ? (
@@ -316,19 +331,19 @@ export function AdminTeacherBudgetPage() {
           </div>
         ) : teachers.length === 0 ? (
           <EmptyState
-            title="Sin docentes"
-            detail="No hay docentes registrados en la institución para asignar presupuesto."
+            title={t('admin.teacherBudget.emptyTeachersTitle')}
+            detail={t('admin.teacherBudget.emptyTeachersDetail')}
           />
         ) : (
           <div className="overflow-x-auto">
             <table className="table table-zebra">
               <thead>
                 <tr>
-                  <th>Docente</th>
-                  <th>Asignado</th>
-                  <th>Utilizado</th>
-                  <th>Disponible</th>
-                  <th>Última asignación</th>
+                  <th>{t('admin.table.teacher')}</th>
+                  <th>{t('admin.table.allocated')}</th>
+                  <th>{t('admin.table.utilized')}</th>
+                  <th>{t('admin.table.available')}</th>
+                  <th>{t('admin.table.lastAllocation')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -338,7 +353,7 @@ export function AdminTeacherBudgetPage() {
                     <td>{formatCreditsWithUnit(row.allocatedCredits)}</td>
                     <td>{formatCreditsWithUnit(row.utilizedCredits)}</td>
                     <td>{formatCreditsWithUnit(row.remainingCredits)}</td>
-                    <td>{formatDate(row.lastAllocationAt)}</td>
+                    <td>{formatDate(row.lastAllocationAt, locale)}</td>
                   </tr>
                 ))}
               </tbody>

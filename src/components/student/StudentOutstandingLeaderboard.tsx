@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { HiAcademicCap, HiTrophy } from 'react-icons/hi2'
 import { api } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
-import { EmptyState } from '../ui/executive'
 import { formatCreditsWithUnit, formatId } from '../../i18n/format'
+import { useT } from '../../i18n/LocaleContext'
+import { EmptyState } from '../ui/executive'
 
 export type StudentLeaderboardEntry = {
   rank: number
@@ -36,6 +37,7 @@ export function StudentOutstandingLeaderboard({
   limit = 10,
 }: StudentOutstandingLeaderboardProps) {
   const { token } = useAuth()
+  const t = useT()
   const [board, setBoard] = useState<StudentLeaderboardResponse | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -65,7 +67,10 @@ export function StudentOutstandingLeaderboard({
       <section className="space-y-3" aria-labelledby="student-leaderboard-heading">
         <StudentLeaderboardHeader currentUser={null} />
         <div className="flex min-h-24 items-center justify-center rounded-2xl border border-base-300 bg-base-100">
-          <span className="loading loading-sm loading-spinner text-primary" aria-label="Cargando ranking" />
+          <span
+            className="loading loading-sm loading-spinner text-primary"
+            aria-label={t('student.ranking.loadingAria')}
+          />
         </div>
       </section>
     )
@@ -78,10 +83,7 @@ export function StudentOutstandingLeaderboard({
       <StudentLeaderboardHeader currentUser={board?.currentUser ?? null} />
 
       {entries.length === 0 ? (
-        <EmptyState
-          title="Aun no hay ranking."
-          detail="Cuando se recompensen las primeras actividades, veras aqui a los estudiantes destacados de tu colegio."
-        />
+        <EmptyState title={t('student.ranking.emptyTitle')} detail={t('student.ranking.emptyDetail')} />
       ) : (
         <ol className="divide-y divide-base-300 overflow-hidden rounded-2xl border border-base-300 bg-base-100">
           {entries.map((entry) => (
@@ -98,6 +100,7 @@ function StudentLeaderboardHeader({
 }: {
   currentUser: StudentLeaderboardResponse['currentUser'] | null
 }) {
+  const t = useT()
   return (
     <div className="flex items-start gap-3">
       <div className="mt-0.5 rounded-xl border border-primary/20 bg-primary/10 p-2" aria-hidden>
@@ -108,14 +111,15 @@ function StudentLeaderboardHeader({
           id="student-leaderboard-heading"
           className="text-sm font-semibold uppercase tracking-wider text-base-content/60"
         >
-          Estudiantes destacados
+          {t('student.ranking.leaderboardTitle')}
         </h2>
         <p className="mt-1 text-xs text-base-content/55">
-          Ranking de tu colegio por créditos ganados en actividades recompensadas.
+          {t('student.ranking.leaderboardSubtitle')}
           {currentUser?.rank != null ? (
             <>
               {' '}
-              Tu puesto: <span className="font-medium text-base-content/80">#{currentUser.rank}</span>
+              {t('student.ranking.yourRank')}{' '}
+              <span className="font-medium text-base-content/80">#{currentUser.rank}</span>
               {' · '}
               {formatCreditsWithUnit(currentUser.points)}
             </>
@@ -127,6 +131,7 @@ function StudentLeaderboardHeader({
 }
 
 function StudentLeaderboardRow({ entry }: { entry: StudentLeaderboardEntry }) {
+  const t = useT()
   return (
     <li
       className={`flex items-center gap-3 px-4 py-3 ${entry.isCurrentUser ? 'bg-primary/8' : ''}`}
@@ -138,18 +143,20 @@ function StudentLeaderboardRow({ entry }: { entry: StudentLeaderboardEntry }) {
         <p className="truncate text-sm font-medium text-base-content">
           {entry.displayName}
           {entry.isCurrentUser ? (
-            <span className="ml-2 text-xs font-normal text-primary">Tu</span>
+            <span className="ml-2 text-xs font-normal text-primary">{t('student.ranking.youLabel')}</span>
           ) : null}
           {entry.hasDiploma ? (
             <span className="ml-2 inline-flex items-center gap-1 text-xs font-medium text-primary">
               <HiAcademicCap className="h-3.5 w-3.5" aria-hidden />
-              Diploma
+              {t('student.ranking.diplomaBadge')}
             </span>
           ) : null}
         </p>
         <p className="text-xs text-base-content/55">
           {formatId(entry.contributionCount)}{' '}
-          {entry.contributionCount === 1 ? 'actividad' : 'actividades'}
+          {entry.contributionCount === 1
+            ? t('student.ranking.activityOne')
+            : t('student.ranking.activityMany')}
         </p>
       </div>
       <span className="shrink-0 text-sm font-semibold tabular-nums text-primary">

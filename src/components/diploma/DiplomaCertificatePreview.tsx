@@ -1,5 +1,7 @@
 import { ScholarFiWordmark } from '../BrandLogos'
 import { achievementLabel, type DiplomaAchievementTypeKey } from '../../constants/diplomaAchievements'
+import { useLocale, useT } from '../../i18n/LocaleContext'
+import { intlLocaleFor } from '../../i18n/locale'
 
 type DiplomaCertificatePreviewProps = {
   achievementType: string
@@ -46,12 +48,18 @@ function PilotTradingCardPreview({
   baseImageUrl,
   compact,
 }: DiplomaCertificatePreviewProps & { baseImageUrl: string }) {
-  const label = achievementLabel(achievementType)
+  const t = useT()
+  const { locale } = useLocale()
+  const label = achievementLabel(achievementType, locale)
   const year = periodYear(academicPeriod)
   const level = starCount(achievementType)
   const formattedDate =
     issueDate ??
-    new Date().toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    new Date().toLocaleDateString(intlLocaleFor(locale), {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    })
 
   return (
     <article
@@ -59,7 +67,7 @@ function PilotTradingCardPreview({
         'mx-auto w-full max-w-sm overflow-hidden rounded-xl border-2 border-[#5c4030] bg-gradient-to-br from-[#c4a574] via-[#e8d5a8] to-[#a67c4a] text-[#3d2b1f] shadow-xl',
         compact ? 'p-2' : 'p-3',
       ].join(' ')}
-      aria-label={`Carta de reconocimiento ${label}`}
+      aria-label={t('diploma.previewCardAria', { label })}
     >
       <div className="rounded-lg border border-[#8b6914]/70 bg-[#e8d5a8]/40 p-2">
         <div className="flex items-start justify-between gap-2">
@@ -86,11 +94,7 @@ function PilotTradingCardPreview({
         </div>
 
         <div className="mt-2 overflow-hidden rounded-md border-4 border-[#5c4030] bg-white">
-          <img
-            src={baseImageUrl}
-            alt=""
-            className="aspect-[544/420] w-full object-contain"
-          />
+          <img src={baseImageUrl} alt="" className="aspect-[544/420] w-full object-contain" />
         </div>
 
         <div className="mt-2 rounded-md bg-[#3d2b1f] px-2 py-1 text-center">
@@ -98,18 +102,18 @@ function PilotTradingCardPreview({
         </div>
 
         <div className="mt-2 rounded-md border border-[#5c4030] bg-gradient-to-b from-[#f3e6c8] to-[#e2d0a8] px-2 py-2 text-left">
-          <p className="m-0 text-xs font-bold uppercase">[Estudiante / {label}]</p>
+          <p className="m-0 text-xs font-bold uppercase">{t('diploma.previewStudentLine', { label })}</p>
           <p className="mt-1 m-0 text-xs leading-snug">
-            Reconocimiento emitido por {institutionName} · período {academicPeriod}.
+            {t('diploma.previewIssuedBy', { institution: institutionName, period: academicPeriod })}
           </p>
           <p className="mt-2 m-0 text-[11px] text-[#5c4030]">
-            Emitido {formattedDate}
+            {t('diploma.previewIssuedOn', { date: formattedDate })}
             {recognitionId ? ` · ${recognitionId}` : ''}
           </p>
           <div className="mt-2 flex items-center justify-between border-t border-[#5c4030]/40 pt-1">
-            <span className="text-[10px] text-[#5c4030]">© ScholarFi · Solana</span>
+            <span className="text-[10px] text-[#5c4030]">{t('diploma.previewFooterBrand')}</span>
             <span className="text-xs font-bold">
-              MERIT/{level * 300} · LOGRO/{year}
+              {t('diploma.previewMeritLine', { merit: level * 300, year })}
             </span>
           </div>
         </div>
@@ -131,6 +135,8 @@ export function DiplomaCertificatePreview({
   compact = false,
   baseImageUrl = null,
 }: DiplomaCertificatePreviewProps) {
+  const t = useT()
+  const { locale } = useLocale()
   const schoolBrand = baseImageUrl?.trim() || null
   if (schoolBrand) {
     return (
@@ -147,11 +153,15 @@ export function DiplomaCertificatePreview({
     )
   }
 
-  const label = achievementLabel(achievementType)
+  const label = achievementLabel(achievementType, locale)
   const year = periodYear(academicPeriod)
   const formattedDate =
     issueDate ??
-    new Date().toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    new Date().toLocaleDateString(intlLocaleFor(locale), {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    })
 
   return (
     <article
@@ -159,7 +169,7 @@ export function DiplomaCertificatePreview({
         'relative overflow-hidden rounded-2xl border border-[#d4af37]/45 bg-gradient-to-br from-[#0c2e31] via-[#123a52] to-[#0f2840] text-[#e8dcc0] shadow-lg',
         compact ? 'p-4' : 'p-6 md:p-8',
       ].join(' ')}
-      aria-label={`Vista previa del reconocimiento ${label}`}
+      aria-label={t('diploma.previewFormalAria', { label })}
     >
       <div
         className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#d4af37]/10 blur-3xl"
@@ -170,22 +180,21 @@ export function DiplomaCertificatePreview({
           <ScholarFiWordmark className="h-10 w-auto brightness-110 md:h-12" />
         </div>
         <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-[#e8dcc0]/85 md:text-xs">
-          Reconocimiento al mérito académico
+          {t('diploma.previewHeader')}
         </p>
         <h3 className="m-0 text-xl font-bold uppercase tracking-wide text-white md:text-3xl">{label}</h3>
         <p className="m-0 text-lg font-semibold tracking-widest text-[#d4af37] md:text-2xl">{year}</p>
-        <p className="m-0 text-sm text-[#cbd5e1]">Se otorga el presente reconocimiento a</p>
+        <p className="m-0 text-sm text-[#cbd5e1]">{t('diploma.previewGrantedTo')}</p>
         <p className="m-0 break-words text-2xl font-bold text-white md:text-4xl">{studentName}</p>
         <p className="mx-auto max-w-prose text-sm leading-relaxed text-[#cbd5e1]">
-          En reconocimiento a su destacado desempeño, constancia y compromiso académico durante el
-          período {academicPeriod}.
+          {t('diploma.previewBody', { period: academicPeriod })}
         </p>
         <div className="mx-auto h-px w-48 bg-[#d4af37]/40" aria-hidden />
         <p className="m-0 text-lg font-semibold text-white">{institutionName}</p>
-        <p className="m-0 text-sm text-[#94a3b8]">ScholarFi Academic Achievement</p>
+        <p className="m-0 text-sm text-[#94a3b8]">{t('diploma.previewAchievementEn')}</p>
         <p className="m-0 text-sm text-[#94a3b8]">{formattedDate}</p>
         <p className="m-0 pt-1 text-[11px] tracking-wide text-[#64748b] md:text-xs">
-          Verified by ScholarFi · Powered by Solana
+          {t('diploma.previewVerified')}
           {recognitionId ? ` · ${recognitionId}` : ''}
         </p>
       </div>

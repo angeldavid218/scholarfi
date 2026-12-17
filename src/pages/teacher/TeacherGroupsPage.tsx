@@ -12,6 +12,8 @@ import { AlertBanner } from '../../components/ui/AlertBanner'
 import { ExecutiveHero } from '../../components/ui/executive'
 import { PageSpinner } from '../../components/ui/PageSpinner'
 import { useTokenResource } from '../../hooks/useTokenResource'
+import { t as translateStatic } from '../../i18n'
+import { useLocale, useT } from '../../i18n/LocaleContext'
 import {
   type GroupImportColumnMapping,
   type GroupImportField,
@@ -36,13 +38,15 @@ juan@school.edu,Juan Pérez,2024002,Matemáticas,3°A`
 const EMPTY_MAPPING: GroupImportColumnMapping = {}
 
 export const TeacherGroupsPage = () => {
+  const t = useT()
+  const { locale } = useLocale()
   const { token } = useAuth()
   const { data, loading, error, reload } = useTokenResource<GroupRow[]>({
     load: async (authToken) => {
       const rows = await api.get<GroupRow[]>('/groups/mine', { token: authToken })
       return Array.isArray(rows) ? rows : []
     },
-    fallbackMessage: 'Error al cargar clases',
+    fallbackMessage: translateStatic('teacher.groups.loadError', undefined, locale),
   })
 
   const groups = data ?? []
@@ -55,7 +59,7 @@ export const TeacherGroupsPage = () => {
   const [previewOpen, setPreviewOpen] = useState(false)
   const [importingAction, setImportingAction] = useState<'preview' | 'import' | null>(null)
 
-  const mappingError = validateGroupImportColumnMapping(columnMapping)
+  const mappingError = validateGroupImportColumnMapping(columnMapping, locale)
   const canImport = Boolean(file && !fileError && !mappingError && csvHeaders.length > 0)
 
   const onFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -71,17 +75,17 @@ export const TeacherGroupsPage = () => {
     try {
       const parsed = parseCsvContentRaw(await selected.text())
       if (parsed.headers.length === 0) {
-        setFileError('El archivo CSV no tiene encabezados de columna')
+        setFileError(t('csvImport.fileErrors.noHeaders'))
         return
       }
       if (parsed.rows.length === 0) {
-        setFileError('El archivo CSV está vacío o no tiene filas de datos')
+        setFileError(t('csvImport.validationErrors.emptyFile'))
         return
       }
       setCsvHeaders(parsed.headers)
       setColumnMapping(suggestGroupImportColumnMapping(parsed.headers))
     } catch {
-      setFileError('No se pudo leer el archivo CSV')
+      setFileError(t('csvImport.fileErrors.readError'))
     }
   }
 
@@ -134,7 +138,11 @@ export const TeacherGroupsPage = () => {
       } else {
         setPreviewOpen(false)
         setImportMsg(
-          `Importación completada: ${result.summary.studentsCreated} estudiante(s) nuevo(s), ${result.summary.groupsCreated} clase(s) nueva(s), ${result.summary.enrollmentsUpserted} inscripción(es).`
+          t('teacher.groups.importComplete', {
+            studentsCreated: result.summary.studentsCreated,
+            groupsCreated: result.summary.groupsCreated,
+            enrollmentsUpserted: result.summary.enrollmentsUpserted,
+          })
         )
         setFile(null)
         setCsvHeaders([])
@@ -143,7 +151,7 @@ export const TeacherGroupsPage = () => {
       }
     } catch (err) {
       setPreviewOpen(false)
-      setImportMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : 'No se pudo importar el CSV')
+      setImportMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : t('teacher.groups.importFailed'))
     } finally {
       setImportingAction(null)
     }
@@ -154,14 +162,14 @@ export const TeacherGroupsPage = () => {
   return (
     <div className="space-y-6">
       <ExecutiveHero
-        eyebrow="Panel docente"
-        title="Mis clases"
-        subtitle="Organiza estudiantes por materia y sección. Importa tu roster desde CSV o conecta Google Classroom."
+        eyebrow={t('teacher.groups.eyebrow')}
+        title={t('teacher.groups.title')}
+        subtitle={t('teacher.groups.subtitle')}
       />
       <div className="flex justify-end">
         <Link to="/teacher/integraciones" className="btn btn-outline btn-sm gap-1">
           <HiLink className="h-4 w-4" aria-hidden />
-          Conectar Google Classroom
+          {t('teacher.groups.connectClassroom')}
         </Link>
       </div>
       {error ? <AlertBanner tone="error">{error}</AlertBanner> : null}

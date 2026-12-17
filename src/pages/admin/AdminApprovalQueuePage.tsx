@@ -13,7 +13,9 @@ import { TablePagination } from '../../components/ui/TablePagination'
 import { TableShell } from '../../components/ui/TableShell'
 import { usePagination } from '../../hooks/usePagination'
 import { useTokenResource } from '../../hooks/useTokenResource'
+import { resolveSubmissionStatusLabel } from '../../i18n'
 import { formatId } from '../../i18n/format'
+import { useLocale, useT } from '../../i18n/LocaleContext'
 import { formatRelativeDate } from '../../utils/dates'
 import type { PaginatedMeta, PaginatedPayload } from '../../types'
 
@@ -37,6 +39,8 @@ interface QueueData {
 
 export const AdminApprovalQueuePage = () => {
   const { token } = useAuth()
+  const t = useT()
+  const { locale } = useLocale()
   const { page, perPage, onPageChange, onPerPageChange } = usePagination()
   const { data, loading, error, reload } = useTokenResource<QueueData>({
     load: async (authToken) => {
@@ -60,10 +64,12 @@ export const AdminApprovalQueuePage = () => {
     setActionMsg(null)
     try {
       await api.patch(`/submissions/${id}/admin-decision`, { json: { decision: 'approve' }, token })
-      setActionMsg(`Envio ${id} aprobado (Credit registrado si aplica).`)
+      setActionMsg(t('admin.approvalQueue.approvedMsg', { id }))
       await reload(false)
     } catch (err) {
-      setActionMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : 'Accion no permitida')
+      setActionMsg(
+        err instanceof ApiError ? getApiErrorMessage(err.body) : t('admin.approvalQueue.actionNotAllowed')
+      )
     }
   }
 
@@ -76,12 +82,12 @@ export const AdminApprovalQueuePage = () => {
         json: { decision: 'reject', reason: rejectReason.trim() },
         token,
       })
-      setActionMsg(`Envio ${rejectId} rechazado por administracion.`)
+      setActionMsg(t('admin.approvalQueue.rejectedMsg', { id: rejectId }))
       setRejectId(null)
       setRejectReason('')
       await reload(false)
     } catch (err) {
-      setActionMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : 'No se pudo rechazar')
+      setActionMsg(err instanceof ApiError ? getApiErrorMessage(err.body) : t('admin.approvalQueue.rejectFailed'))
     }
   }
 
@@ -90,39 +96,43 @@ export const AdminApprovalQueuePage = () => {
   return (
     <div className="space-y-6">
       <ExecutiveHero
-        eyebrow="Panel de administracion"
-        title="Cola de aprobacion"
-        subtitle="Decision final sobre envios ya validados por docencia: aprueba para acreditar Credit al estudiante o rechaza con motivo auditado."
+        eyebrow={t('admin.panelEyebrow')}
+        title={t('admin.approvalQueue.title')}
+        subtitle={t('admin.approvalQueue.subtitle')}
       />
       <KpiStrip
         items={[
-          { label: 'Pendientes', value: formatId(queueMeta?.total ?? queue.length), hint: 'Por decidir' },
-          { label: 'SLA sugerido', value: '48h', hint: 'Objetivo institucional' },
+          {
+            label: t('admin.approvalQueue.kpiPending'),
+            value: formatId(queueMeta?.total ?? queue.length),
+            hint: t('admin.approvalQueue.kpiPendingHint'),
+          },
+          { label: t('admin.approvalQueue.kpiSla'), value: '48h', hint: t('admin.approvalQueue.kpiSlaHint') },
         ]}
       />
       {error ? <AlertBanner tone="error">{error}</AlertBanner> : null}
       {actionMsg ? <AlertBanner tone="info">{actionMsg}</AlertBanner> : null}
       <SectionCard
-        title="Cola de aprobacion"
-        subtitle="Ultimo control antes de registrar impacto en balance estudiantil."
+        title={t('admin.approvalQueue.title')}
+        subtitle={t('admin.approvalQueue.cardSubtitle')}
         titleIcon={<HiClipboardDocumentCheck aria-hidden />}
       >
         {(queueMeta?.total ?? 0) === 0 ? (
           <EmptyState
-            title="Sin envios validados pendientes."
-            detail="El sistema mostrara aqui los casos listos para decision final."
+            title={t('admin.approvalQueue.emptyTitle')}
+            detail={t('admin.approvalQueue.emptyDetail')}
           />
         ) : (
           <div className="space-y-3">
             <TableShell>
               <thead>
                 <tr>
-                  <th>ID</th>
-                  <th>Tarea</th>
-                  <th>Estudiante</th>
-                  <th>Estado</th>
-                  <th>Evidencia</th>
-                  <th>Enviado</th>
+                  <th>{t('admin.table.id')}</th>
+                  <th>{t('admin.table.task')}</th>
+                  <th>{t('admin.table.student')}</th>
+                  <th>{t('common.status')}</th>
+                  <th>{t('admin.table.evidence')}</th>
+                  <th>{t('admin.table.submitted')}</th>
                   <th />
                 </tr>
               </thead>
@@ -131,11 +141,13 @@ export const AdminApprovalQueuePage = () => {
                   <tr key={s.id}>
                     <th>{formatId(s.id)}</th>
                     <td>{s.taskTitle}</td>
-                    <td title={`ID estudiante: ${formatId(s.studentId)}`}>
+                    <td title={t('admin.roster.studentIdTitle', { id: formatId(s.studentId) })}>
                       {s.studentName?.trim() ? s.studentName : formatId(s.studentId)}
                     </td>
                     <td className="min-w-48 max-w-64">
-                      <StatusBadge tone={submissionStatusTone(s.status)}>{s.statusLabelEs}</StatusBadge>
+                      <StatusBadge tone={submissionStatusTone(s.status)}>
+                        {resolveSubmissionStatusLabel(s.status, s.statusLabelEs, locale)}
+                      </StatusBadge>
                     </td>
                     <SubmissionEvidenceCell evidenceText={s.evidenceText} evidenceUrl={s.evidenceUrl} />
                     <td className="whitespace-nowrap text-sm text-base-content/70">
@@ -148,7 +160,7 @@ export const AdminApprovalQueuePage = () => {
                         onClick={() => void approveSubmission(s.id)}
                       >
                         <HiCheck className="h-4 w-4" aria-hidden />
-                        Aprobar
+                        {t('admin.actions.approve')}
                       </button>
                       <button
                         type="button"
@@ -156,7 +168,7 @@ export const AdminApprovalQueuePage = () => {
                         onClick={() => setRejectId(s.id)}
                       >
                         <HiXMark className="h-4 w-4" aria-hidden />
-                        Rechazar
+                        {t('admin.actions.reject')}
                       </button>
                     </td>
                   </tr>
@@ -177,7 +189,9 @@ export const AdminApprovalQueuePage = () => {
         open={rejectId !== null}
         title={
           rejectId !== null ? (
-            <span className="text-error">Rechazo administrativo (envio #{rejectId})</span>
+            <span className="text-error">
+              {t('admin.approvalQueue.rejectModalTitle', { id: rejectId })}
+            </span>
           ) : (
             ''
           )
@@ -189,7 +203,7 @@ export const AdminApprovalQueuePage = () => {
           setRejectReason('')
         }}
         onSubmit={(e) => void submitReject(e)}
-        placeholder="Motivo institucional del rechazo (visible en auditoria)…"
+        placeholder={t('admin.approvalQueue.rejectPlaceholder')}
       />
     </div>
   )

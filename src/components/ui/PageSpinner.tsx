@@ -1,3 +1,5 @@
+import { useT } from '../../i18n/LocaleContext'
+
 interface PageSpinnerProps {
   label?: string
   fullscreen?: boolean
@@ -10,11 +12,10 @@ const SIZE_CLASS = {
   lg: 'loading-lg',
 } as const
 
-export const PageSpinner = ({
-  label = 'Cargando',
-  fullscreen = false,
-  size = 'md',
-}: PageSpinnerProps) => {
+export const PageSpinner = ({ label, fullscreen = false, size = 'md' }: PageSpinnerProps) => {
+  const t = useT()
+  const resolvedLabel = label ?? t('common.loading')
+
   return (
     <div
       className={
@@ -25,7 +26,7 @@ export const PageSpinner = ({
     >
       <span
         className={`loading loading-spinner text-primary ${SIZE_CLASS[size]}`}
-        aria-label={label}
+        aria-label={resolvedLabel}
       />
     </div>
   )

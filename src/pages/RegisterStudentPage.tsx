@@ -14,9 +14,11 @@ import { AlertBanner } from '../components/ui/AlertBanner'
 import { FormField } from '../components/ui/FormField'
 import { LoadingButton } from '../components/ui/LoadingButton'
 import { PageSpinner } from '../components/ui/PageSpinner'
+import { useT } from '../i18n/LocaleContext'
 
 export const RegisterStudentPage = () => {
   const { registerStudent, token, profile, bootstrapping, registerError } = useAuth()
+  const t = useT()
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
 
@@ -40,14 +42,14 @@ export const RegisterStudentPage = () => {
     e.preventDefault()
     setLocalError(null)
     if (password !== passwordConfirmation) {
-      setLocalError('Las contrasenas no coinciden')
+      setLocalError(t('auth.passwordMismatch'))
       return
     }
     setSubmitting(true)
     try {
       await registerStudent(email.trim(), registrationNumber.trim(), password, passwordConfirmation)
     } catch {
-      setLocalError('No se pudo completar el registro')
+      setLocalError(t('auth.registrationFailed'))
     } finally {
       setSubmitting(false)
     }
@@ -55,15 +57,15 @@ export const RegisterStudentPage = () => {
 
   return (
     <AuthSplitLayout
-      asideTitle="Activa tu cuenta con tu matricula"
-      asideBody="Si tu profesor ya cargo tu lista, registra tu correo institucional, tu matricula y elige una contrasena para entrar a ScholarFi."
-      asideCalloutTitle="Sin invitacion por correo"
-      asideCalloutBody="Usa el mismo correo y matricula que aparecen en la lista de tu clase."
+      asideTitle={t('auth.registerAsideTitle')}
+      asideBody={t('auth.registerAsideBody')}
+      asideCalloutTitle={t('auth.registerAsideCalloutTitle')}
+      asideCalloutBody={t('auth.registerAsideCalloutBody')}
     >
       <div className="card border border-base-300 bg-base-100 shadow-xl">
         <div className="card-body">
           <h2 className="card-title justify-center text-2xl font-semibold text-base-content">
-            Registro de estudiante
+            {t('auth.registerTitle')}
           </h2>
           {registerError || localError ? (
             <AlertBanner tone="error">{registerError ?? localError}</AlertBanner>
@@ -73,7 +75,7 @@ export const RegisterStudentPage = () => {
               label={
                 <span className="flex items-center gap-1.5">
                   <HiEnvelope className="h-4 w-4 opacity-70" aria-hidden />
-                  Correo
+                  {t('auth.email')}
                 </span>
               }
             >
@@ -90,7 +92,7 @@ export const RegisterStudentPage = () => {
               label={
                 <span className="flex items-center gap-1.5">
                   <HiIdentification className="h-4 w-4 opacity-70" aria-hidden />
-                  Matricula
+                  {t('auth.studentId')}
                 </span>
               }
             >
@@ -107,7 +109,7 @@ export const RegisterStudentPage = () => {
               label={
                 <span className="flex items-center gap-1.5">
                   <HiLockClosed className="h-4 w-4 opacity-70" aria-hidden />
-                  Contrasena
+                  {t('auth.passwordField')}
                 </span>
               }
             >
@@ -126,7 +128,7 @@ export const RegisterStudentPage = () => {
                   type="button"
                   className="btn btn-ghost btn-square btn-sm absolute end-1 top-1/2 min-h-8 w-8 -translate-y-1/2 border-0"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Ocultar contrasena' : 'Mostrar contrasena'}
+                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                   aria-pressed={showPassword}
                 >
                   {showPassword ? (
@@ -141,7 +143,7 @@ export const RegisterStudentPage = () => {
               label={
                 <span className="flex items-center gap-1.5">
                   <HiLockClosed className="h-4 w-4 opacity-70" aria-hidden />
-                  Confirmar contrasena
+                  {t('auth.confirmPassword')}
                 </span>
               }
             >
@@ -161,17 +163,17 @@ export const RegisterStudentPage = () => {
                 type="submit"
                 className="btn btn-primary gap-1"
                 loading={submitting}
-                loadingLabel="Registrando…"
+                loadingLabel={t('auth.registering')}
               >
                 <HiArrowRightOnRectangle className="h-4 w-4" aria-hidden />
-                Activar cuenta
+                {t('auth.registerSubmit')}
               </LoadingButton>
             </div>
           </form>
           <p className="mt-4 text-center text-sm text-base-content/70">
-            ¿Ya tienes cuenta?{' '}
+            {t('auth.alreadyHaveAccount')}{' '}
             <Link to="/login" className="link link-primary font-medium">
-              Iniciar sesion
+              {t('auth.goToLogin')}
             </Link>
           </p>
         </div>

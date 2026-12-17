@@ -6,6 +6,7 @@ import { AlertBanner } from '../../components/ui/AlertBanner'
 import { ExecutiveHero, KpiStrip, SectionCard } from '../../components/ui/executive'
 import { PageSpinner } from '../../components/ui/PageSpinner'
 import { formatId } from '../../i18n/format'
+import { useT } from '../../i18n/LocaleContext'
 
 type DashboardSummary = {
   totalSchools: number
@@ -18,6 +19,7 @@ type DashboardSummary = {
 }
 
 export function NgoHome() {
+  const t = useT()
   const { token } = useAuth()
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [loading, setLoading] = useState(true)
@@ -33,11 +35,11 @@ export function NgoHome() {
       const data = await api.get<DashboardSummary>('/dashboard/summary', { token })
       setSummary(data)
     } catch (err) {
-      setError(err instanceof ApiError ? getApiErrorMessage(err.body) : 'Error al cargar el resumen de ONG')
+      setError(err instanceof ApiError ? getApiErrorMessage(err.body) : t('ngo.home.loadError'))
     } finally {
       setLoading(false)
     }
-  }, [token])
+  }, [token, t])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -50,13 +52,13 @@ export function NgoHome() {
     return (
       <div className="space-y-6">
         <ExecutiveHero
-          eyebrow="Consola de Administración ONG"
-          title="Consolidado de Ecosistema"
-          subtitle="Monitoreo consolidado del avance y gobernanza institucional del programa ScholarFi."
+          eyebrow={t('ngo.home.eyebrow')}
+          title={t('ngo.home.titleError')}
+          subtitle={t('ngo.home.subtitle')}
         />
         <AlertBanner tone="error">{error}</AlertBanner>
         <button type="button" className="btn btn-primary" onClick={() => void loadSummary(true)}>
-          Reintentar
+          {t('common.retry')}
         </button>
       </div>
     )
@@ -65,19 +67,19 @@ export function NgoHome() {
   const ecosystemItems = summary
     ? [
         {
-          label: 'Escuelas Asociadas',
+          label: t('ngo.home.kpiSchools'),
           value: formatId(summary.totalSchools),
-          hint: 'Planteles integrados',
+          hint: t('ngo.home.kpiSchoolsHint'),
         },
         {
-          label: 'Docentes Activos',
+          label: t('ngo.home.kpiTeachers'),
           value: formatId(summary.totalTeachers),
-          hint: 'Supervisores de tareas',
+          hint: t('ngo.home.kpiTeachersHint'),
         },
         {
-          label: 'Estudiantes Registrados',
+          label: t('ngo.home.kpiStudents'),
           value: formatId(summary.totalStudents),
-          hint: 'Beneficiarios del programa',
+          hint: t('ngo.home.kpiStudentsHint'),
         },
       ]
     : []
@@ -85,24 +87,24 @@ export function NgoHome() {
   const taskActivityItems = summary
     ? [
         {
-          label: 'Pendientes de Validación',
+          label: t('ngo.home.kpiPending'),
           value: formatId(summary.pendingValidations),
-          hint: 'En revisión docente',
+          hint: t('ngo.home.kpiPendingHint'),
         },
         {
-          label: 'Validadas por Docente',
+          label: t('ngo.home.kpiValidated'),
           value: formatId(summary.validatedTasks),
-          hint: 'Esperando aprobación escolar',
+          hint: t('ngo.home.kpiValidatedHint'),
         },
         {
-          label: 'Aprobadas / Completadas',
+          label: t('ngo.home.kpiCompleted'),
           value: formatId(summary.completedTasks),
-          hint: 'Ciclo completo finalizado',
+          hint: t('ngo.home.kpiCompletedHint'),
         },
         {
-          label: 'Créditos Canjeados',
+          label: t('ngo.home.kpiRedeemed'),
           value: formatId(summary.totalTasksRedeemed),
-          hint: 'Total transacciones de mérito',
+          hint: t('ngo.home.kpiRedeemedHint'),
         },
       ]
     : []
@@ -110,9 +112,9 @@ export function NgoHome() {
   return (
     <div className="space-y-6">
       <ExecutiveHero
-        eyebrow="Consola de Administración ONG"
-        title="Dashboard de Impacto Ecosistémico"
-        subtitle="Monitoreo consolidado del avance y gobernanza institucional del programa ScholarFi."
+        eyebrow={t('ngo.home.eyebrow')}
+        title={t('ngo.home.title')}
+        subtitle={t('ngo.home.subtitle')}
         actions={
           <button
             type="button"
@@ -120,15 +122,15 @@ export function NgoHome() {
             onClick={() => void loadSummary(true)}
           >
             <HiArrowPath className="h-4 w-4" aria-hidden />
-            Actualizar
+            {t('ngo.home.refresh')}
           </button>
         }
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <SectionCard
-          title="Estructura del Ecosistema"
-          subtitle="Participación agregada de comunidades escolares bajo el programa."
+          title={t('ngo.home.ecosystemTitle')}
+          subtitle={t('ngo.home.ecosystemSubtitle')}
           titleIcon={<HiBuildingOffice2 aria-hidden />}
         >
           <div className="mt-2">
@@ -137,8 +139,8 @@ export function NgoHome() {
         </SectionCard>
 
         <SectionCard
-          title="Actividad y Estado de Tareas"
-          subtitle="Seguimiento en tiempo real de evidencias y validación pedagógica."
+          title={t('ngo.home.taskTitle')}
+          subtitle={t('ngo.home.taskSubtitle')}
           titleIcon={<HiClipboardDocumentList aria-hidden />}
         >
           <div className="mt-2">

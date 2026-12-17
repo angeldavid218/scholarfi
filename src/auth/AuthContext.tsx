@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { api, ApiError, getApiErrorMessage } from '../api/client'
+import { t as translate } from '../i18n'
 import { clearStoredToken, getStoredToken, setStoredToken } from './tokenStorage'
 
 export type Profile = {
@@ -105,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (e instanceof ApiError) {
         setLoginError(getApiErrorMessage(e.body))
       } else {
-        setLoginError('No se pudo iniciar sesion')
+        setLoginError(translate('auth.loginFailed'))
       }
       throw e
     }
@@ -129,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (e instanceof ApiError) {
           setRegisterError(getApiErrorMessage(e.body))
         } else {
-          setRegisterError('No se pudo completar el registro')
+          setRegisterError(translate('auth.registrationFailed'))
         }
         throw e
       }
@@ -152,10 +153,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const changePassword = useCallback(
     async (currentPassword: string, password: string, passwordConfirmation: string) => {
-      const t = token ?? getStoredToken()
-      if (!t) throw new Error('No autenticado')
+      const authToken = token ?? getStoredToken()
+      if (!authToken) throw new Error(translate('auth.notAuthenticated'))
       await api.patch<{ updated: boolean }>('/account/password', {
-        token: t,
+        token: authToken,
         json: { currentPassword, password, passwordConfirmation },
       })
     },
